@@ -1,0 +1,1522 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>红色纪念馆数据分析中心</title>
+    <!-- 引入Chart.js用于数据可视化图表渲染 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --red-primary: #C8102E;
+            --red-light: #FDE9EF;
+            --gray-light: #F5F7FA;
+            --gray-border: #E4E7ED;
+            --text-main: #303133;
+            --text-sub: #606266;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+            --radius: 6px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--red-primary), #A50F24);
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(200, 16, 46, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+            .header h1 {
+                font-size: 28px;
+                margin-bottom: 8px;
+                position: relative;
+                z-index: 2;
+            }
+
+            .header p {
+                font-size: 16px;
+                opacity: 0.9;
+                max-width: 800px;
+                margin: 0 auto;
+                position: relative;
+                z-index: 2;
+            }
+
+            .header::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" opacity="0.1"><path d="M0,0 L100,0 L100,100 Z" fill="white"/></svg>');
+                background-size: cover;
+            }
+
+        .nav-bar {
+            background-color: white;
+            padding: 15px 0;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius);
+            background-color: var(--gray-light);
+            color: var(--text-main);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+            .nav-btn:hover {
+                background-color: var(--red-light);
+                color: var(--red-primary);
+                transform: translateY(-2px);
+            }
+
+            .nav-btn.active {
+                background-color: var(--red-primary);
+                color: white;
+            }
+
+            /* 新增：返回主页面按钮样式 */
+            .nav-btn.back-btn {
+                background-color: #f0f0f0;
+                border-left: 3px solid var(--red-primary);
+            }
+
+                .nav-btn.back-btn:hover {
+                    background-color: var(--red-light);
+                    color: var(--red-primary);
+                }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        /* 数据统计部分 - 横向布局 */
+        #stats .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        /* 用户贡献部分 - 保持原有布局 */
+        #contribute .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+
+            .card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--red-primary), #A50F24);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .card-header h3 {
+                font-size: 18px;
+                font-weight: 600;
+            }
+
+        .card-body {
+            padding: 20px;
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 100%;
+            width: 100%;
+            flex: 1;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 15px;
+            height: 100%;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background-color: var(--gray-light);
+            border-radius: var(--radius);
+            border-left: 4px solid var(--red-primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--red-primary);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--text-sub);
+        }
+
+        .timeline-container {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+            .timeline::before {
+                content: '';
+                position: absolute;
+                left: 15px;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background-color: var(--red-primary);
+            }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+            .timeline-item::before {
+                content: '';
+                position: absolute;
+                left: -23px;
+                top: 5px;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background-color: var(--red-primary);
+                border: 3px solid white;
+                box-shadow: 0 0 0 3px var(--red-light);
+            }
+
+        .timeline-year {
+            font-weight: 700;
+            color: var(--red-primary);
+            margin-bottom: 5px;
+        }
+
+        .timeline-content {
+            background-color: var(--gray-light);
+            padding: 15px;
+            border-radius: var(--radius);
+            border-left: 3px solid var(--red-primary);
+        }
+
+        .knowledge-test {
+            text-align: center;
+        }
+
+        .question {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: var(--text-main);
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .option-btn {
+            padding: 15px;
+            border: 2px solid var(--gray-border);
+            border-radius: var(--radius);
+            background-color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+            .option-btn:hover {
+                border-color: var(--red-primary);
+                background-color: var(--red-light);
+            }
+
+            .option-btn.selected {
+                border-color: var(--red-primary);
+                background-color: var(--red-light);
+                color: var(--red-primary);
+                font-weight: 600;
+            }
+
+            .option-btn.correct {
+                border-color: #4CAF50;
+                background-color: #E8F5E9;
+                color: #2E7D32;
+            }
+
+            .option-btn.wrong {
+                border-color: #F44336;
+                background-color: #FFEBEE;
+                color: #C62828;
+            }
+
+        .test-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .test-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+            .test-btn.primary {
+                background-color: var(--red-primary);
+                color: white;
+            }
+
+            .test-btn.secondary {
+                background-color: var(--gray-light);
+                color: var(--text-main);
+            }
+
+            .test-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            }
+
+        .result-container {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: conic-gradient(var(--red-primary) 0% 0%, var(--gray-light) 0% 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+
+        .score-inner {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--red-primary);
+        }
+
+        .user-contribution {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .upload-area {
+            border: 2px dashed var(--gray-border);
+            border-radius: var(--radius);
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+            .upload-area:hover {
+                border-color: var(--red-primary);
+                background-color: var(--red-light);
+            }
+
+        .upload-icon {
+            font-size: 48px;
+            color: var(--red-primary);
+            margin-bottom: 15px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid var(--gray-border);
+            border-radius: var(--radius);
+            resize: vertical;
+            min-height: 120px;
+            font-size: 14px;
+        }
+
+        .submit-btn {
+            padding: 12px 30px;
+            background-color: var(--red-primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            align-self: flex-end;
+        }
+
+            .submit-btn:hover {
+                background-color: #A50F24;
+                transform: translateY(-2px);
+            }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 10px 20px;
+            background-color: var(--gray-light);
+            color: var(--text-main);
+            text-decoration: none;
+            border-radius: var(--radius);
+            transition: all 0.3s;
+        }
+
+            .back-link:hover {
+                background-color: var(--red-light);
+                color: var(--red-primary);
+            }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-sub);
+            font-size: 14px;
+            border-top: 1px solid var(--gray-border);
+            margin-top: 40px;
+        }
+
+        /* 地图容器 */
+        #distributionMap {
+            height: 100%;
+            width: 100%;
+            border-radius: var(--radius);
+            overflow: hidden;
+            flex: 1;
+        }
+
+        /* 数据统计部分卡片统一高度 */
+        #stats .card {
+            height: 400px;
+        }
+
+        /* 优化后的下拉框样式 */
+        .custom-select-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .select-selected {
+            background-color: white;
+            border: 1px solid var(--gray-border);
+            border-radius: var(--radius);
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+            .select-selected:hover {
+                border-color: var(--red-primary);
+            }
+
+            .select-selected:after {
+                content: "▼";
+                font-size: 12px;
+                color: var(--text-sub);
+                transition: transform 0.3s;
+            }
+
+            .select-selected.select-arrow-active:after {
+                transform: rotate(180deg);
+            }
+
+        .select-items {
+            position: absolute;
+            background-color: white;
+            border: 1px solid var(--gray-border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            z-index: 99;
+            width: 100%;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 5px;
+            display: none;
+        }
+
+            .select-items div {
+                padding: 10px 15px;
+                cursor: pointer;
+                border-bottom: 1px solid var(--gray-light);
+                transition: all 0.3s;
+            }
+
+                .select-items div:hover {
+                    background-color: var(--red-light);
+                    color: var(--red-primary);
+                }
+
+                .select-items div:last-child {
+                    border-bottom: none;
+                }
+
+            .select-items.show {
+                display: block;
+            }
+
+        .select-hide {
+            display: none;
+        }
+
+        .same-as-selected {
+            background-color: var(--red-light);
+            color: var(--red-primary);
+        }
+
+        @media (max-width: 1200px) {
+            #stats .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            #stats .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            #contribute .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .options {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-container {
+                gap: 10px;
+            }
+
+            .nav-btn {
+                padding: 8px 15px;
+                font-size: 14px;
+            }
+
+            #stats .card {
+                height: auto;
+                min-height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 页面头部 -->
+    <div class="header">
+        <h1>红色纪念馆数据分析中心</h1>
+        <p>数据可视化分析 · 历史时间轴 · 知识问答 · 用户贡献</p>
+    </div>
+
+    <!-- 导航栏：切换不同功能模块 -->
+    <div class="nav-bar">
+        <div class="nav-container">
+            <button class="nav-btn active" onclick="showSection('stats')">数据统计</button>
+            <button class="nav-btn" onclick="showSection('timeline')">历史时间轴</button>
+            <button class="nav-btn" onclick="showSection('knowledge')">知识问答</button>
+            <button class="nav-btn" onclick="showSection('contribute')">用户贡献</button>
+            <!-- 新增：返回主页面按钮 -->
+            <button class="nav-btn back-btn" onclick="window.location.href='HtmlPage1.html'">返回纪念馆主页面</button>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="container">
+        <!-- 数据统计模块：包含图表、地图、关键数据统计 -->
+        <div id="stats" class="section active">
+            <div class="dashboard-grid">
+                <!-- 类型分布饼图 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>纪念馆类型分布</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="typeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 省份分布柱状图 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>纪念馆省份分布</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="provinceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 地理分布地图 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>纪念馆地理分布</h3>
+                    </div>
+                    <div class="card-body">
+                        <div id="distributionMap"></div>
+                    </div>
+                </div>
+
+                <!-- 统计数据卡片 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>关键统计数据</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-value" id="totalCount">0</div>
+                                <div class="stat-label">纪念馆总数</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="avgLat">0</div>
+                                <div class="stat-label">平均纬度</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="avgLon">0</div>
+                                <div class="stat-label">平均经度</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="mostCommonType">-</div>
+                                <div class="stat-label">最常见类型</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史时间轴模块：展示红色历史重要事件 -->
+        <div id="timeline" class="section" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h3>中国红色历史重要事件时间轴 (1921-2025)</h3>
+                </div>
+                <div class="card-body">
+                    <div class="timeline-container">
+                        <div class="timeline" id="historyTimeline">
+                            <!-- 时间轴内容将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 知识问答模块：红色文化答题测试 -->
+        <div id="knowledge" class="section" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h3>红色文化知识问答</h3>
+                </div>
+                <div class="card-body">
+                    <div id="quizContainer">
+                        <div class="question" id="questionText">正在加载题目...</div>
+                        <div class="options" id="optionsContainer">
+                            <!-- 选项将通过JavaScript动态生成 -->
+                        </div>
+                        <div class="test-controls">
+                            <button class="test-btn primary" onclick="submitAnswer()" id="submitBtn">提交答案</button>
+                            <button class="test-btn secondary" onclick="nextQuestion()" id="nextBtn" style="display: none;">下一题</button>
+                            <button class="test-btn secondary" onclick="restartQuiz()" id="restartBtn" style="display: none;">重新开始</button>
+                        </div>
+                    </div>
+                    <div id="resultContainer" class="result-container" style="display: none;">
+                        <div class="score-circle" id="scoreCircle">
+                            <div class="score-inner" id="scoreValue">0%</div>
+                        </div>
+                        <h3 id="resultTitle">测试完成</h3>
+                        <p id="resultDescription">您已完成红色文化知识测试</p>
+                        <button class="test-btn primary" onclick="restartQuiz()">重新测试</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 用户贡献模块：照片上传、评论分享 -->
+        <div id="contribute" class="section" style="display: none;">
+            <div class="dashboard-grid">
+                <!-- 上传照片 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>上传纪念馆照片</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="user-contribution">
+                            <div class="upload-area" onclick="document.getElementById('photoUpload').click()">
+                                <div class="upload-icon">📷</div>
+                                <p>点击或拖拽上传纪念馆照片</p>
+                                <p style="font-size: 12px; color: var(--text-sub);">支持 JPG、PNG 格式，最大 5MB</p>
+                            </div>
+                            <input type="file" id="photoUpload" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)">
+                            <div id="uploadPreview" style="display: none; text-align: center;">
+                                <img id="previewImage" src="" alt="预览" style="max-width: 100%; max-height: 200px; border-radius: var(--radius); margin-top: 15px;">
+                                <p id="fileName" style="margin-top: 10px; font-size: 14px;"></p>
+                            </div>
+                            <button class="submit-btn" onclick="submitPhoto()" id="submitPhotoBtn" style="display: none;">提交照片</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 提交评论 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>分享纪念馆参观体验</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="user-contribution">
+                            <div style="margin-bottom: 15px;">
+                                <label style="display: block; margin-bottom: 8px; font-weight: 500;">选择纪念馆：</label>
+                                <div class="custom-select-container">
+                                    <div class="custom-select">
+                                        <div class="select-selected" id="memorialSelectBtn">
+                                            <span id="selectedMemorialText">请选择纪念馆</span>
+                                        </div>
+                                        <div class="select-items" id="memorialOptions">
+                                            <!-- 选项将通过JavaScript动态生成 -->
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="memorialSelect" value="">
+                            </div>
+                            <div style="margin-bottom: 15px;">
+                                <label style="display: block; margin-bottom: 8px; font-weight: 500;">您的评分：</label>
+                                <div id="starRating" style="display: flex; gap: 5px; font-size: 24px; color: #FFD700;">
+                                    <span data-rating="1">☆</span>
+                                    <span data-rating="2">☆</span>
+                                    <span data-rating="3">☆</span>
+                                    <span data-rating="4">☆</span>
+                                    <span data-rating="5">☆</span>
+                                </div>
+                                <div id="ratingText" style="font-size: 14px; color: var(--text-sub); margin-top: 5px;">尚未评分</div>
+                            </div>
+                            <div>
+                                <label style="display: block; margin-bottom: 8px; font-weight: 500;">您的评论：</label>
+                                <textarea id="commentText" placeholder="请分享您的参观体验、感受和建议..."></textarea>
+                            </div>
+                            <button class="submit-btn" onclick="submitComment()">提交评论</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="footer">
+        <p>红色纪念馆在线制图系统 - 数据分析中心 &copy; 2023</p>
+        <p>弘扬红色文化，传承革命精神</p>
+    </div>
+
+    <!-- 引入Leaflet地图库：用于地理分布地图展示 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // 全局变量定义：存储核心数据和状态
+        let currentSection = 'stats'; // 当前激活的功能模块
+        let memorialData = []; // 纪念馆数据
+        let quizData = []; // 问答题目数据
+        let currentQuestionIndex = 0; // 当前答题索引
+        let userAnswers = []; // 用户答题答案
+        let userRating = 0; // 用户评分
+        let uploadedPhoto = null; // 上传的照片文件
+
+        // 历史事件数据 - 更新至2025年
+        const historicalEvents = [
+            { year: "1921", event: "中国共产党成立", description: "中共一大在上海召开，宣告中国共产党成立" },
+            { year: "1927", event: "南昌起义", description: "中国共产党领导武装反抗国民党反动派的第一枪" },
+            { year: "1934-1936", event: "长征", description: "中国工农红军进行的战略转移，行程约二万五千里" },
+            { year: "1937", event: "七七事变", description: "日本全面侵华，中国全民族抗战开始" },
+            { year: "1945", event: "抗日战争胜利", description: "中国人民取得抗日战争的伟大胜利" },
+            { year: "1949", event: "新中国成立", description: "中华人民共和国成立，中国人民站起来了" },
+            { year: "1950-1953", event: "抗美援朝战争", description: "中国人民志愿军赴朝作战，保卫新生共和国" },
+            { year: "1978", event: "改革开放", description: "中国开始实行改革开放政策，开启现代化建设" },
+            { year: "1997", event: "香港回归", description: "香港回归祖国，中华人民共和国香港特别行政区成立" },
+            { year: "1999", event: "澳门回归", description: "澳门回归祖国，中华人民共和国澳门特别行政区成立" },
+            { year: "2001", event: "加入世界贸易组织", description: "中国正式加入世界贸易组织，标志着中国对外开放进入新阶段" },
+            { year: "2008", event: "北京奥运会", description: "第29届夏季奥林匹克运动会在北京成功举办，展现了中国改革开放的伟大成就" },
+            { year: "2012", event: "中共十八大", description: "确立科学发展观为党的指导思想，提出全面建成小康社会奋斗目标" },
+            { year: "2015", event: "纪念抗日战争胜利70周年", description: "举行盛大阅兵式，纪念中国人民抗日战争暨世界反法西斯战争胜利70周年" },
+            { year: "2017", event: "中共十九大", description: "确立习近平新时代中国特色社会主义思想为党的指导思想，中国特色社会主义进入新时代" },
+            { year: "2019", event: "新中国成立70周年", description: "隆重举行庆祝中华人民共和国成立70周年大会和阅兵式，展示国家发展成就" },
+            { year: "2020", event: "脱贫攻坚战取得全面胜利", description: "中国现行标准下9899万农村贫困人口全部脱贫，创造了人类减贫史上的奇迹" },
+            { year: "2021", event: "中国共产党成立100周年", description: "庆祝中国共产党成立100周年，全面建成小康社会，实现第一个百年奋斗目标" },
+            { year: "2022", event: "中共二十大", description: "全面贯彻新时代中国特色社会主义思想，以中国式现代化全面推进中华民族伟大复兴" },
+            { year: "2023", event: "纪念抗美援朝战争胜利70周年", description: "隆重纪念抗美援朝战争胜利70周年，弘扬伟大抗美援朝精神" },
+            { year: "2024", event: "新中国成立75周年", description: "庆祝中华人民共和国成立75周年，总结改革开放45年来的伟大成就" },
+            { year: "2025", event: "反法西斯战争胜利80周年", description: "80年前，中国人民抗日战争的伟大胜利，开辟了中华民族伟大复兴的光明前景，开启了中华民族伟大复兴新的历史征程" }
+        ];
+
+        // 知识问答题目数据
+        const quizQuestions = [
+            {
+                question: "中国共产党成立于哪一年？",
+                options: ["1919年", "1921年", "1927年", "1949年"],
+                correctAnswer: 1
+            },
+            {
+                question: "长征的起点和终点分别是？",
+                options: ["瑞金-延安", "井冈山-延安", "南昌-延安", "上海-延安"],
+                correctAnswer: 0
+            },
+            {
+                question: "抗日战争全面爆发的标志是？",
+                options: ["九一八事变", "一二八事变", "七七事变", "八一三事变"],
+                correctAnswer: 2
+            },
+            {
+                question: "中华人民共和国成立的时间是？",
+                options: ["1945年10月1日", "1949年5月1日", "1949年10月1日", "1950年10月1日"],
+                correctAnswer: 2
+            },
+            {
+                question: "中国改革开放始于哪一年？",
+                options: ["1976年", "1978年", "1980年", "1992年"],
+                correctAnswer: 1
+            },
+            {
+                question: "南昌起义的主要领导人是谁？",
+                options: ["毛泽东", "周恩来", "朱德", "贺龙"],
+                correctAnswer: 1
+            },
+            {
+                question: "中国抗日战争的持续时间是？",
+                options: ["8年", "10年", "14年", "15年"],
+                correctAnswer: 2
+            },
+            {
+                question: "《论持久战》的作者是？",
+                options: ["周恩来", "朱德", "毛泽东", "邓小平"],
+                correctAnswer: 2
+            }
+        ];
+
+        // 页面加载完成初始化：加载数据、初始化各功能模块
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMemorialData(); // 加载纪念馆数据
+            initQuiz(); // 初始化知识问答
+            initDistributionMap(); // 初始化地图
+            initCustomSelect(); // 初始化自定义下拉框
+            initRatingStars(); // 初始化评分星星
+        });
+
+        // 初始化评分星星交互事件
+        function initRatingStars() {
+            const starContainer = document.getElementById('starRating');
+            if (starContainer) {
+                starContainer.addEventListener('click', function(e) {
+                    if (e.target && e.target.hasAttribute('data-rating')) {
+                        const rating = parseInt(e.target.getAttribute('data-rating'));
+                        setRating(rating);
+                    }
+                });
+            }
+        }
+
+        // 初始化自定义下拉框交互事件
+        function initCustomSelect() {
+            const selectBtn = document.getElementById('memorialSelectBtn');
+            const optionsDiv = document.getElementById('memorialOptions');
+
+            // 点击下拉框按钮展开/收起选项
+            selectBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                optionsDiv.classList.toggle('show');
+                selectBtn.classList.toggle('select-arrow-active');
+            });
+
+            // 选择下拉框选项
+            optionsDiv.addEventListener('click', function(e) {
+                if (e.target && e.target.nodeName === 'DIV') {
+                    const memorialId = e.target.getAttribute('data-value');
+                    const memorialName = e.target.textContent;
+
+                    document.getElementById('memorialSelect').value = memorialId;
+                    document.getElementById('selectedMemorialText').textContent = memorialName;
+                    selectBtn.classList.remove('select-arrow-active');
+                    optionsDiv.classList.remove('show');
+
+                    // 移除之前选中的样式
+                    const sameSelected = optionsDiv.querySelector('.same-as-selected');
+                    if (sameSelected) {
+                        sameSelected.classList.remove('same-as-selected');
+                    }
+
+                    // 添加当前选中样式
+                    e.target.classList.add('same-as-selected');
+                }
+            });
+
+            // 点击页面其他地方关闭下拉框
+            document.addEventListener('click', function() {
+                optionsDiv.classList.remove('show');
+                selectBtn.classList.remove('select-arrow-active');
+            });
+        }
+
+        // 加载纪念馆数据：优先从服务器获取，失败则使用模拟数据
+        function loadMemorialData() {
+            fetch('Handler1.ashx')
+                .then(response => response.json())
+                .then(data => {
+                    memorialData = data;
+                    updateStatistics(); // 更新统计数据
+                    renderTypeChart(); // 渲染类型分布饼图
+                    renderProvinceChart(); // 渲染省份分布柱状图
+                    updateDistributionMap(); // 更新地图标记
+                    initMemorialSelect(); // 初始化纪念馆下拉选择框
+                })
+                .catch(error => {
+                    console.error('加载数据失败:', error);
+                    // 使用模拟数据作为后备
+                    memorialData = generateMockData();
+                    updateStatistics();
+                    renderTypeChart();
+                    renderProvinceChart();
+                    updateDistributionMap();
+                    initMemorialSelect();
+                });
+        }
+
+        // 生成模拟纪念馆数据
+        function generateMockData() {
+            return [
+                { id: 1, name: "井冈山革命博物馆", address: "江西省吉安市井冈山市", lat: 26.573, lon: 114.165, type: 1, intro: "井冈山是中国革命的摇篮" },
+                { id: 2, name: "延安革命纪念馆", address: "陕西省延安市", lat: 36.598, lon: 109.490, type: 1, intro: "延安是抗日战争和解放战争时期的革命圣地" },
+                { id: 3, name: "西柏坡纪念馆", address: "河北省石家庄市平山县", lat: 38.428, lon: 113.945, type: 2, intro: "西柏坡是解放战争时期中共中央所在地" },
+                { id: 4, name: "遵义会议纪念馆", address: "贵州省遵义市", lat: 27.689, lon: 106.937, type: 2, intro: "遵义会议是中国共产党历史上生死攸关的转折点" },
+                { id: 5, name: "八一南昌起义纪念馆", address: "江西省南昌市", lat: 28.683, lon: 115.908, type: 1, intro: "南昌起义打响了武装反抗国民党反动派的第一枪" },
+                { id: 6, name: "中国人民抗日战争纪念馆", address: "北京市丰台区", lat: 39.851, lon: 116.218, type: 1, intro: "全面展示中国人民抗日战争历史的专题纪念馆" },
+                { id: 7, name: "毛泽东同志纪念馆", address: "湖南省湘潭市韶山市", lat: 27.915, lon: 112.495, type: 3, intro: "纪念毛泽东同志生平事迹的专题纪念馆" },
+                { id: 8, name: "周恩来同志纪念馆", address: "江苏省淮安市", lat: 33.551, lon: 119.035, type: 3, intro: "纪念周恩来同志生平事迹的专题纪念馆" },
+                { id: 9, name: "邓小平同志纪念馆", address: "四川省广安市", lat: 30.455, lon: 106.633, type: 3, intro: "纪念邓小平同志生平事迹的专题纪念馆" },
+                { id: 10, name: "刘胡兰纪念馆", address: "山西省文水县", lat: 37.416, lon: 112.032, type: 3, intro: "纪念女英雄刘胡兰的专题纪念馆" },
+                { id: 11, name: "中国人民革命军事博物馆", address: "北京市海淀区", lat: 39.907, lon: 116.318, type: 1, intro: "中国唯一的大型综合性军事历史博物馆" },
+                { id: 12, name: "淮海战役纪念馆", address: "江苏省徐州市", lat: 34.267, lon: 117.188, type: 2, intro: "纪念淮海战役的伟大胜利" },
+                { id: 13, name: "辽沈战役纪念馆", address: "辽宁省锦州市", lat: 41.117, lon: 121.129, type: 2, intro: "纪念辽沈战役的伟大胜利" },
+                { id: 14, name: "平津战役纪念馆", address: "天津市红桥区", lat: 39.175, lon: 117.156, type: 2, intro: "纪念平津战役的伟大胜利" },
+                { id: 15, name: "南京大屠杀遇难同胞纪念馆", address: "江苏省南京市", lat: 32.039, lon: 118.746, type: 1, intro: "铭记历史、珍爱和平的国家公祭场所" }
+            ];
+        }
+
+        // 更新关键统计数据展示：总数、平均经纬度、最常见类型
+        function updateStatistics() {
+            if (!memorialData.length) return;
+
+            // 更新总数
+            document.getElementById('totalCount').textContent = memorialData.length;
+
+            // 计算平均纬度和经度
+            const avgLat = memorialData.reduce((sum, item) => sum + item.lat, 0) / memorialData.length;
+            const avgLon = memorialData.reduce((sum, item) => sum + item.lon, 0) / memorialData.length;
+            document.getElementById('avgLat').textContent = avgLat.toFixed(2);
+            document.getElementById('avgLon').textContent = avgLon.toFixed(2);
+
+            // 找出最常见的类型
+            const typeCount = {};
+            memorialData.forEach(item => {
+                typeCount[item.type] = (typeCount[item.type] || 0) + 1;
+            });
+
+            let mostCommonType = 0;
+            let maxCount = 0;
+            for (const type in typeCount) {
+                if (typeCount[type] > maxCount) {
+                    maxCount = typeCount[type];
+                    mostCommonType = type;
+                }
+            }
+
+            const typeNames = {1: "抗战类", 2: "党史类", 3: "伟人纪念类"};
+            document.getElementById('mostCommonType').textContent = typeNames[mostCommonType] || "未知";
+        }
+
+        // 渲染纪念馆类型分布饼图
+        function renderTypeChart() {
+            if (!memorialData.length) return;
+
+            // 统计各类型数量
+            const typeCount = {1: 0, 2: 0, 3: 0};
+            memorialData.forEach(item => {
+                typeCount[item.type] = (typeCount[item.type] || 0) + 1;
+            });
+
+            const ctx = document.getElementById('typeChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['抗战类', '党史类', '伟人纪念类'],
+                    datasets: [{
+                        data: [typeCount[1], typeCount[2], typeCount[3]],
+                        backgroundColor: [
+                            'rgba(200, 16, 46, 0.8)',
+                            'rgba(200, 16, 46, 0.6)',
+                            'rgba(200, 16, 46, 0.4)'
+                        ],
+                        borderColor: [
+                            'rgba(200, 16, 46, 1)',
+                            'rgba(200, 16, 46, 1)',
+                            'rgba(200, 16, 46, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value}个 (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 渲染纪念馆省份分布柱状图
+        function renderProvinceChart() {
+            if (!memorialData.length) return;
+
+            // 从地址中提取省份信息（简化处理）
+            const provinceCount = {};
+            memorialData.forEach(item => {
+                // 简单提取地址中的省份（前两个字符）
+                const address = item.address;
+                let province = "其他";
+
+                if (address.includes("北京")) province = "北京";
+                else if (address.includes("上海")) province = "上海";
+                else if (address.includes("天津")) province = "天津";
+                else if (address.includes("重庆")) province = "重庆";
+                else if (address.includes("河北")) province = "河北";
+                else if (address.includes("山西")) province = "山西";
+                else if (address.includes("辽宁")) province = "辽宁";
+                else if (address.includes("吉林")) province = "吉林";
+                else if (address.includes("黑龙江")) province = "黑龙江";
+                else if (address.includes("江苏")) province = "江苏";
+                else if (address.includes("浙江")) province = "浙江";
+                else if (address.includes("安徽")) province = "安徽";
+                else if (address.includes("福建")) province = "福建";
+                else if (address.includes("江西")) province = "江西";
+                else if (address.includes("山东")) province = "山东";
+                else if (address.includes("河南")) province = "河南";
+                else if (address.includes("湖北")) province = "湖北";
+                else if (address.includes("湖南")) province = "湖南";
+                else if (address.includes("广东")) province = "广东";
+                else if (address.includes("海南")) province = "海南";
+                else if (address.includes("四川")) province = "四川";
+                else if (address.includes("贵州")) province = "贵州";
+                else if (address.includes("云南")) province = "云南";
+                else if (address.includes("陕西")) province = "陕西";
+                else if (address.includes("甘肃")) province = "甘肃";
+                else if (address.includes("青海")) province = "青海";
+                else if (address.includes("台湾")) province = "台湾";
+                else if (address.includes("内蒙古")) province = "内蒙古";
+                else if (address.includes("广西")) province = "广西";
+                else if (address.includes("西藏")) province = "西藏";
+                else if (address.includes("宁夏")) province = "宁夏";
+                else if (address.includes("新疆")) province = "新疆";
+                else if (address.includes("香港")) province = "香港";
+                else if (address.includes("澳门")) province = "澳门";
+
+                provinceCount[province] = (provinceCount[province] || 0) + 1;
+            });
+
+            // 转换为数组并排序
+            const provinces = Object.keys(provinceCount);
+            const counts = provinces.map(province => provinceCount[province]);
+
+            // 取前10个省份
+            const topProvinces = provinces
+                .map((province, index) => ({province, count: counts[index]}))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 10);
+
+            const ctx = document.getElementById('provinceChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: topProvinces.map(item => item.province),
+                    datasets: [{
+                        label: '纪念馆数量',
+                        data: topProvinces.map(item => item.count),
+                        backgroundColor: 'rgba(200, 16, 46, 0.7)',
+                        borderColor: 'rgba(200, 16, 46, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // 初始化地理分布地图：创建地图实例并加载底图
+        function initDistributionMap() {
+            // 创建地图实例
+            window.distributionMap = L.map('distributionMap').setView([35.0, 105.0], 4);
+
+            // 添加地图图层
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(window.distributionMap);
+        }
+
+        // 更新地图标记：根据纪念馆数据添加/更新地图上的标记点
+        function updateDistributionMap() {
+            if (!window.distributionMap || !memorialData.length) return;
+
+            // 清除现有标记
+            window.distributionMap.eachLayer(layer => {
+                if (layer instanceof L.Marker) {
+                    window.distributionMap.removeLayer(layer);
+                }
+            });
+
+            // 添加新标记
+            memorialData.forEach(memorial => {
+                const marker = L.marker([memorial.lat, memorial.lon])
+                    .addTo(window.distributionMap)
+                    .bindPopup(`<b>${memorial.name}</b><br>${memorial.address}`);
+
+                // 根据类型设置不同颜色的标记
+                let iconColor = 'red';
+                if (memorial.type === 2) iconColor = 'blue';
+                else if (memorial.type === 3) iconColor = 'green';
+
+                marker.setIcon(L.divIcon({
+                    className: 'custom-marker',
+                    html: `<div style="background-color:${iconColor}; width:12px; height:12px; border-radius:50%; border:2px solid white;"></div>`,
+                    iconSize: [16, 16],
+                    iconAnchor: [8, 8]
+                }));
+            });
+
+            // 调整地图视野以显示所有标记
+            if (memorialData.length > 0) {
+                const bounds = L.latLngBounds(memorialData.map(m => [m.lat, m.lon]));
+                window.distributionMap.fitBounds(bounds, { padding: [20, 20] });
+            }
+        }
+
+        // 初始化历史时间轴：动态生成时间轴内容
+        function initTimeline() {
+            const timelineContainer = document.getElementById('historyTimeline');
+            timelineContainer.innerHTML = '';
+
+            historicalEvents.forEach(event => {
+                const timelineItem = document.createElement('div');
+                timelineItem.className = 'timeline-item';
+                timelineItem.innerHTML = `
+                    <div class="timeline-year">${event.year}</div>
+                    <div class="timeline-content">
+                        <h4>${event.event}</h4>
+                        <p>${event.description}</p>
+                    </div>
+                `;
+                timelineContainer.appendChild(timelineItem);
+            });
+        }
+
+        // 初始化知识问答：重置答题状态并显示第一题
+        function initQuiz() {
+            quizData = [...quizQuestions];
+            currentQuestionIndex = 0;
+            userAnswers = [];
+            showQuestion();
+        }
+
+        // 显示当前答题题目和选项
+        function showQuestion() {
+            if (currentQuestionIndex >= quizData.length) {
+                showQuizResults();
+                return;
+            }
+
+            const question = quizData[currentQuestionIndex];
+            document.getElementById('questionText').textContent = `第 ${currentQuestionIndex + 1} 题：${question.question}`;
+
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+
+            question.options.forEach((option, index) => {
+                const optionBtn = document.createElement('button');
+                optionBtn.className = 'option-btn';
+                optionBtn.textContent = option;
+                optionBtn.setAttribute('data-index', index);
+                optionBtn.onclick = function() {
+                    // 清除之前的选择
+                    document.querySelectorAll('.option-btn').forEach(btn => {
+                        btn.classList.remove('selected');
+                    });
+                    // 标记当前选择
+                    this.classList.add('selected');
+                    // 存储用户答案
+                    userAnswers[currentQuestionIndex] = parseInt(this.getAttribute('data-index'));
+                };
+                optionsContainer.appendChild(optionBtn);
+            });
+
+            // 更新按钮状态
+            document.getElementById('submitBtn').style.display = 'inline-block';
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('restartBtn').style.display = 'none';
+
+            // 如果用户之前已回答过此题，恢复选择
+            if (userAnswers[currentQuestionIndex] !== undefined) {
+                const selectedBtn = optionsContainer.querySelector(`.option-btn[data-index="${userAnswers[currentQuestionIndex]}"]`);
+                if (selectedBtn) {
+                    selectedBtn.classList.add('selected');
+                }
+            }
+        }
+
+        // 提交答题答案：验证答案并显示对错状态
+        function submitAnswer() {
+            if (userAnswers[currentQuestionIndex] === undefined) {
+                alert('请选择一个答案！');
+                return;
+            }
+
+            const question = quizData[currentQuestionIndex];
+            const options = document.querySelectorAll('.option-btn');
+
+            // 显示正确答案和错误答案
+            options.forEach((option, index) => {
+                if (index === question.correctAnswer) {
+                    option.classList.add('correct');
+                } else if (index === userAnswers[currentQuestionIndex] && index !== question.correctAnswer) {
+                    option.classList.add('wrong');
+                }
+                option.disabled = true;
+            });
+
+            // 更新按钮状态
+            document.getElementById('submitBtn').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'inline-block';
+
+            // 如果是最后一题，显示完成按钮
+            if (currentQuestionIndex === quizData.length - 1) {
+                document.getElementById('nextBtn').textContent = '查看结果';
+            }
+        }
+
+        // 切换到下一题
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                showQuestion();
+            } else {
+                showQuizResults();
+            }
+        }
+
+        // 显示答题结果：计算得分并展示结果页面
+        function showQuizResults() {
+            // 计算得分
+            let correctCount = 0;
+            userAnswers.forEach((answer, index) => {
+                if (answer === quizData[index].correctAnswer) {
+                    correctCount++;
+                }
+            });
+
+            const score = Math.round((correctCount / quizData.length) * 100);
+
+            // 更新结果界面
+            document.getElementById('scoreValue').textContent = `${score}%`;
+            document.getElementById('resultTitle').textContent = `测试完成！`;
+            document.getElementById('resultDescription').textContent = `您答对了 ${correctCount} 题，共 ${quizData.length} 题`;
+
+            // 更新进度圆环
+            const scoreCircle = document.getElementById('scoreCircle');
+            scoreCircle.style.background = `conic-gradient(var(--red-primary) 0% ${score}%, var(--gray-light) ${score}% 100%)`;
+
+            // 切换显示
+            document.getElementById('quizContainer').style.display = 'none';
+            document.getElementById('resultContainer').style.display = 'block';
+        }
+
+        // 重新开始答题测试
+        function restartQuiz() {
+            initQuiz();
+            document.getElementById('quizContainer').style.display = 'block';
+            document.getElementById('resultContainer').style.display = 'none';
+        }
+
+        // 初始化纪念馆下拉选择框：加载纪念馆列表选项
+        function initMemorialSelect() {
+            console.log('初始化纪念馆选择下拉框，数据长度:', memorialData.length);
+            const optionsDiv = document.getElementById('memorialOptions');
+            optionsDiv.innerHTML = '';
+
+            // 添加纪念馆选项
+            memorialData.forEach(memorial => {
+                const option = document.createElement('div');
+                option.setAttribute('data-value', memorial.id);
+                option.textContent = memorial.name;
+                optionsDiv.appendChild(option);
+            });
+        }
+
+        // 设置评分星级：更新星级显示和评分文本
+        function setRating(rating) {
+            userRating = rating;
+            const stars = document.querySelectorAll('#starRating span');
+            const ratingText = document.getElementById('ratingText');
+
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.textContent = '★';
+                    star.style.color = '#FFD700';
+                } else {
+                    star.textContent = '☆';
+                    star.style.color = '#FFD700';
+                }
+            });
+
+            ratingText.textContent = `已评分: ${rating}星`;
+        }
+
+        // 处理照片上传：验证文件类型和大小，显示预览
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // 检查文件类型和大小
+            if (!file.type.match('image.*')) {
+                alert('请上传图片文件！');
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                alert('文件大小不能超过5MB！');
+                return;
+            }
+
+            uploadedPhoto = file;
+
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('previewImage').src = e.target.result;
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('uploadPreview').style.display = 'block';
+                document.getElementById('submitPhotoBtn').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 提交上传的照片：模拟上传过程并提示结果
+        function submitPhoto() {
+            if (!uploadedPhoto) {
+                alert('请先选择照片！');
+                return;
+            }
+
+            // 模拟上传过程
+            document.getElementById('submitPhotoBtn').textContent = '上传中...';
+            document.getElementById('submitPhotoBtn').disabled = true;
+
+            setTimeout(() => {
+                alert('照片上传成功！感谢您的贡献。');
+                document.getElementById('submitPhotoBtn').textContent = '提交照片';
+                document.getElementById('submitPhotoBtn').disabled = false;
+                document.getElementById('uploadPreview').style.display = 'none';
+                document.getElementById('photoUpload').value = '';
+                uploadedPhoto = null;
+            }, 1500);
+        }
+
+        // 提交用户评论：验证表单并模拟提交过程
+        function submitComment() {
+            const memorialSelect = document.getElementById('memorialSelect');
+            const commentText = document.getElementById('commentText');
+
+            if (!memorialSelect.value) {
+                alert('请选择纪念馆！');
+                return;
+            }
+
+            if (!userRating) {
+                alert('请评分！');
+                return;
+            }
+
+            if (!commentText.value.trim()) {
+                alert('请输入评论内容！');
+                return;
+            }
+
+            // 模拟提交过程
+            const submitBtn = document.querySelector('#contribute .submit-btn');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = '提交中...';
+            submitBtn.disabled = true;
+
+            setTimeout(() => {
+                alert('评论提交成功！感谢您的分享。');
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+
+                // 清空表单
+                commentText.value = '';
+                document.getElementById('memorialSelect').value = '';
+                document.getElementById('selectedMemorialText').textContent = '请选择纪念馆';
+                userRating = 0;
+
+                // 重置评分显示
+                const stars = document.querySelectorAll('#starRating span');
+                stars.forEach(star => {
+                    star.textContent = '☆';
+                });
+                document.getElementById('ratingText').textContent = '尚未评分';
+            }, 1500);
+        }
+
+        // 切换功能模块显示：控制不同模块的显示/隐藏
+        function showSection(sectionId) {
+            // 隐藏所有部分
+            document.querySelectorAll('.section').forEach(section => {
+                section.style.display = 'none';
+            });
+
+            // 移除所有导航按钮的活动状态
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // 显示目标部分
+            document.getElementById(sectionId).style.display = 'block';
+
+            // 激活对应的导航按钮
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.onclick && btn.onclick.toString().includes(sectionId)) {
+                    btn.classList.add('active');
+                }
+            });
+
+            currentSection = sectionId;
+
+            // 如果切换到时间轴部分，初始化时间轴
+            if (sectionId === 'timeline') {
+                initTimeline();
+            }
+        }
+    </script>
+</body>
+</html>

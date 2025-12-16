@@ -1,0 +1,3376 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重走长征路 - 红色主题互动游戏</title>
+    <!-- Leaflet地图库 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- 动画库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <!-- 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --red-primary: #C8102E;
+            --red-light: #FFEBEE;
+            --gold: #FFD700;
+            --bronze: #CD7F32;
+            --silver: #C0C0C0;
+            --dark-red: #8B0000;
+            --text-main: #303133;
+            --text-sub: #606266;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --radius: 10px;
+            --bg-light: #f8f9fa;
+            --panel-bg: #ffffff;
+            --border-light: #e0e0e0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "SimHei", sans-serif;
+        }
+
+        body, html {
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+        }
+
+        .game-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 左侧游戏面板 - 使其可以滚动 */
+        .game-panel {
+            width: 380px;
+            background: linear-gradient(180deg, var(--panel-bg) 0%, #f8f9fa 100%);
+            color: var(--text-main);
+            padding: 15px;
+            position: relative;
+            z-index: 10;
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto; /* 改为可滚动 */
+            overflow-x: hidden; /* 防止水平滚动 */
+        }
+
+            /* 自定义滚动条样式 */
+            .game-panel::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .game-panel::-webkit-scrollbar-thumb {
+                background: var(--red-primary);
+                border-radius: 3px;
+            }
+
+            .game-panel::-webkit-scrollbar-track {
+                background: rgba(0, 0, 0, 0.05);
+                border-radius: 3px;
+            }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--red-primary);
+            flex-shrink: 0;
+        }
+
+        .game-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--red-primary);
+            margin-bottom: 4px;
+        }
+
+        .game-subtitle {
+            font-size: 13px;
+            color: var(--red-primary);
+            opacity: 0.8;
+        }
+
+        /* 玩家信息卡 */
+        .player-card {
+            background: rgba(200, 16, 46, 0.05);
+            border-radius: var(--radius);
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-light);
+            flex-shrink: 0;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .player-avatar {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--red-primary), #FF4500);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+            border: 3px solid var(--gold);
+        }
+
+        .player-stats h3 {
+            font-size: 16px;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .player-stats p {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-bottom: 2px;
+        }
+
+        /* 里程显示样式 */
+        .mileage-display {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .mileage-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--red-primary);
+            transition: all 0.5s ease;
+        }
+
+        .mileage-unit {
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-left: 2px;
+        }
+
+        /* 进度条 */
+        .progress-section {
+            margin: 15px 0;
+            flex-shrink: 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            color: var(--text-main);
+            font-size: 14px;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--red-primary), #FF4500);
+            border-radius: 5px;
+            width: 0%;
+            transition: width 1s ease-in-out;
+            position: relative;
+        }
+
+            .progress-fill::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+                animation: shimmer 2s infinite;
+            }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        /* 时间显示 */
+        .time-display {
+            background: rgba(0, 0, 0, 0.03);
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            text-align: center;
+            border: 1px solid var(--border-light);
+            flex-shrink: 0;
+        }
+
+        .time-label {
+            font-size: 11px;
+            color: var(--text-sub);
+            margin-bottom: 4px;
+        }
+
+        .time-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--red-primary);
+        }
+
+        /* 任务列表 - 不再需要单独的滚动，因为整个面板可滚动 */
+        .mission-section {
+            flex: 0 0 auto; /* 不增长，不收缩，自动高度 */
+            display: flex;
+            flex-direction: column;
+            margin: 10px 0;
+        }
+
+        .mission-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+            .mission-list-header h3 {
+                color: var(--red-primary);
+                font-size: 15px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+        .current-location {
+            font-size: 12px;
+            color: var(--text-sub);
+            text-align: center;
+            margin-top: 8px;
+            flex-shrink: 0;
+        }
+
+        .mission-list {
+            background: rgba(200, 16, 46, 0.03);
+            border-radius: var(--radius);
+            padding: 10px;
+            border: 1px solid var(--border-light);
+            flex: 0 0 auto; /* 不增长，不收缩，自动高度 */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mission-list-content {
+            flex: 0 0 auto; /* 不增长，不收缩，自动高度 */
+            overflow-y: visible; /* 改为可见，不再单独滚动 */
+            padding-right: 3px;
+        }
+
+        .mission-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid transparent;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            min-height: 60px;
+        }
+
+            .mission-item.active {
+                background: rgba(200, 16, 46, 0.08);
+                border-left: 4px solid var(--red-primary);
+            }
+
+            .mission-item.completed {
+                background: rgba(0, 150, 0, 0.08);
+                border-left: 4px solid #00CC00;
+            }
+
+        .mission-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(200, 16, 46, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-size: 13px;
+            color: var(--red-primary);
+            flex-shrink: 0;
+        }
+
+        .mission-info {
+            flex: 1;
+            min-width: 0; /* 防止文本溢出 */
+        }
+
+            .mission-info h4 {
+                font-size: 13px;
+                margin-bottom: 3px;
+                color: var(--text-main);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .mission-info p {
+                font-size: 11px;
+                color: var(--text-sub);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+        /* 游戏控制 - 从左侧面板移除，添加到地图底部 */
+        .game-controls {
+            display: none; /* 隐藏原始控制按钮，将在底部显示 */
+        }
+
+        /* 底部控制栏 - 新添加 */
+        .bottom-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.98));
+            border-top: 2px solid var(--red-primary);
+            padding: 12px 15px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            z-index: 1000;
+            box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+            font-size: 14px;
+            min-width: 130px;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .control-btn.primary {
+                background: linear-gradient(135deg, var(--red-primary), #8B0000);
+                color: white;
+            }
+
+            .control-btn.secondary {
+                background: linear-gradient(135deg, #ffffff, #f8f9fa);
+                color: var(--text-main);
+                border: 2px solid var(--border-light);
+            }
+
+            .control-btn.danger {
+                background: linear-gradient(135deg, #dc3545, #c82333);
+                color: white;
+            }
+
+            .control-btn:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            }
+
+            .control-btn.primary:hover {
+                box-shadow: 0 8px 20px rgba(200, 16, 46, 0.3);
+            }
+
+            .control-btn.danger:hover {
+                box-shadow: 0 8px 20px rgba(220, 53, 69, 0.3);
+            }
+
+            .control-btn:active {
+                transform: translateY(-2px);
+            }
+
+            .control-btn::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+                transition: left 0.7s;
+            }
+
+            .control-btn:hover::after {
+                left: 100%;
+            }
+
+        /* 成就展示 */
+        .achievements {
+            margin-top: 15px;
+            flex-shrink: 0;
+        }
+
+        .achievements-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 10px;
+            color: var(--red-primary);
+            font-size: 15px;
+        }
+
+        .achievement-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .achievement-item {
+            background: white;
+            border-radius: 6px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+            .achievement-item.unlocked {
+                background: rgba(255, 215, 0, 0.1);
+                border: 1px solid rgba(255, 215, 0, 0.3);
+            }
+
+            .achievement-item i {
+                font-size: 18px;
+                margin-bottom: 5px;
+                color: var(--gold);
+            }
+
+            .achievement-item.unlocked i {
+                color: var(--gold);
+            }
+
+            .achievement-item.locked i {
+                color: #aaa;
+            }
+
+        .achievement-name {
+            font-size: 10px;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        .achievement-item .achievement-tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+
+        .achievement-item:hover .achievement-tooltip {
+            opacity: 1;
+        }
+
+        /* 右侧游戏地图 */
+        .game-map-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #f8f9fa;
+        }
+
+        #gameMap {
+            width: 100%;
+            height: 100%;
+            background: #f8f9fa;
+            /* 给底部控制栏留出空间 */
+            padding-bottom: 70px;
+        }
+
+        /* 行军小战士图标 */
+        .marching-soldier {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            z-index: 500;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+            transition: left 0.5s linear, top 0.5s linear;
+        }
+
+        /* 排行榜 */
+        .leaderboard-container {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--radius);
+            padding: 12px;
+            width: 300px;
+            z-index: 1000;
+            border: 2px solid var(--red-primary);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            color: var(--text-main);
+            display: block !important;
+            opacity: 1 !important;
+            transform: none !important;
+            max-height: calc(100vh - 30px);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .leaderboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            padding-bottom: 8px;
+        }
+
+        .leaderboard-title {
+            font-size: 15px;
+            color: var(--red-primary);
+            font-weight: bold;
+        }
+
+        .leaderboard-tabs {
+            display: flex;
+            margin-bottom: 8px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 6px;
+            padding: 3px;
+        }
+
+        .leaderboard-tab {
+            flex: 1;
+            padding: 6px 10px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 12px;
+            transition: all 0.3s;
+            border: none;
+            background: transparent;
+            color: var(--text-sub);
+        }
+
+            .leaderboard-tab.active {
+                background: var(--red-primary);
+                color: white;
+                font-weight: bold;
+            }
+
+        .leaderboard-list {
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+            .leaderboard-list::-webkit-scrollbar {
+                width: 5px;
+            }
+
+            .leaderboard-list::-webkit-scrollbar-thumb {
+                background: var(--red-primary);
+                border-radius: 3px;
+            }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 6px;
+            background: rgba(0, 0, 0, 0.03);
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+
+            .leaderboard-item:hover {
+                background: rgba(0, 0, 0, 0.08);
+                transform: translateX(-3px);
+            }
+
+        .leaderboard-rank {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--red-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-weight: bold;
+            font-size: 13px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+            .leaderboard-rank.gold {
+                background: linear-gradient(135deg, var(--gold), #FFA500);
+            }
+
+            .leaderboard-rank.silver {
+                background: linear-gradient(135deg, var(--silver), #A9A9A9);
+            }
+
+            .leaderboard-rank.bronze {
+                background: linear-gradient(135deg, var(--bronze), #8B4513);
+            }
+
+        .leaderboard-player {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .player-name {
+            font-weight: bold;
+            font-size: 13px;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-score {
+            font-size: 11px;
+            color: var(--text-sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 个人成绩项 */
+        .personal-record {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: rgba(0, 0, 0, 0.03);
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+            .personal-record.current {
+                background: rgba(200, 16, 46, 0.1);
+                border: 1px solid rgba(200, 16, 46, 0.3);
+            }
+
+            .personal-record.best {
+                background: rgba(255, 215, 0, 0.1);
+                border: 1px solid rgba(255, 215, 0, 0.3);
+            }
+
+        .record-rank {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--red-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-weight: bold;
+            font-size: 13px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .record-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .record-name {
+            font-weight: bold;
+            font-size: 13px;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .record-details {
+            font-size: 10px;
+            color: var(--text-sub);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .record-badge {
+            display: inline-block;
+            padding: 2px 5px;
+            border-radius: 10px;
+            font-size: 9px;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+            .record-badge.best {
+                background: rgba(255, 215, 0, 0.3);
+                color: #B8860B;
+            }
+
+            .record-badge.current {
+                background: rgba(200, 16, 46, 0.3);
+                color: var(--red-primary);
+            }
+
+        /* 个人最佳统计 */
+        .personal-best-stats {
+            margin-top: 12px;
+            padding: 10px;
+            background: rgba(255, 215, 0, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .personal-best-title {
+            color: #B8860B;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .best-stat {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 11px;
+        }
+
+            .best-stat:last-child {
+                margin-bottom: 0;
+            }
+
+        .stat-label {
+            color: var(--text-sub);
+        }
+
+        .stat-value {
+            color: #B8860B;
+            font-weight: bold;
+        }
+
+        /* 游戏弹窗 */
+        .game-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 15px;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, white 0%, #f8f9fa 100%);
+            width: 95%;
+            max-width: 650px;
+            max-height: 90vh;
+            border-radius: var(--radius);
+            padding: 20px;
+            color: var(--text-main);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            border: 2px solid var(--red-primary);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            color: var(--red-primary);
+            margin-bottom: 6px;
+        }
+
+        .modal-subtitle {
+            color: var(--text-sub);
+            font-size: 14px;
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            margin: 15px 0;
+            padding-right: 5px;
+        }
+
+            .modal-body::-webkit-scrollbar {
+                width: 5px;
+            }
+
+            .modal-body::-webkit-scrollbar-thumb {
+                background: var(--red-primary);
+                border-radius: 3px;
+            }
+
+        .modal-footer {
+            text-align: center;
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--text-sub);
+            font-size: 22px;
+            cursor: pointer;
+            transition: color 0.3s;
+            z-index: 10;
+        }
+
+            .close-modal:hover {
+                color: var(--red-primary);
+            }
+
+        /* 任务详情弹窗 */
+        .mission-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .mission-image {
+            border-radius: var(--radius);
+            overflow: hidden;
+            height: 180px;
+            background-color: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 14px;
+            border: 1px solid var(--border-light);
+        }
+
+            .mission-image img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: none;
+            }
+
+            .mission-image .placeholder {
+                text-align: center;
+                padding: 15px;
+            }
+
+        .mission-description {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-sub);
+            overflow-y: auto;
+            max-height: 180px;
+            padding-right: 5px;
+        }
+
+            .mission-description::-webkit-scrollbar {
+                width: 4px;
+            }
+
+            .mission-description::-webkit-scrollbar-thumb {
+                background: var(--red-primary);
+                border-radius: 2px;
+            }
+
+        /* 问答样式 */
+        .quiz-container {
+            text-align: center;
+        }
+
+        .quiz-question {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--text-main);
+        }
+
+        .quiz-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .quiz-option {
+            padding: 12px;
+            background: white;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid var(--border-light);
+            color: var(--text-main);
+            font-size: 14px;
+        }
+
+            .quiz-option:hover {
+                background: rgba(200, 16, 46, 0.05);
+                transform: translateY(-3px);
+                border-color: var(--red-primary);
+            }
+
+            .quiz-option.selected {
+                background: rgba(200, 16, 46, 0.1);
+                border-color: var(--red-primary);
+            }
+
+            .quiz-option.correct {
+                background: rgba(0, 200, 0, 0.1);
+                border-color: #00CC00;
+            }
+
+            .quiz-option.incorrect {
+                background: rgba(200, 0, 0, 0.1);
+                border-color: #CC0000;
+            }
+
+        /* 游戏结束弹窗 */
+        .completion-modal .modal-content {
+            max-width: 550px;
+            text-align: center;
+        }
+
+        .completion-badge {
+            width: 90px;
+            height: 90px;
+            background: linear-gradient(135deg, var(--gold), #FFA500);
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            color: #8B0000;
+            border: 5px solid white;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .completion-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.03);
+            border-radius: var(--radius);
+            padding: 10px 6px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--red-primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        /* 个人最佳记录对比 */
+        .personal-best-comparison {
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(255, 215, 0, 0.1);
+            border-radius: var(--radius);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .comparison-title {
+            color: #B8860B;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            text-align: center;
+        }
+
+        .comparison-item {
+            padding: 6px;
+        }
+
+        .comparison-label {
+            font-size: 10px;
+            color: var(--text-sub);
+            margin-bottom: 4px;
+        }
+
+        .comparison-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: #B8860B;
+        }
+
+        .new-record-message {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 13px;
+            color: #B8860B;
+            display: none;
+        }
+
+        /* 动画光标 */
+        .marching-soldier {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            z-index: 500;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+            transition: left 0.5s linear, top 0.5s linear;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .game-panel {
+                width: 350px;
+            }
+
+            .leaderboard-container {
+                width: 280px;
+            }
+
+            .control-btn {
+                min-width: 120px;
+                padding: 10px 16px;
+                font-size: 13px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .game-container {
+                flex-direction: column;
+            }
+
+            .game-panel {
+                width: 100%;
+                height: 45%;
+                padding: 12px;
+            }
+
+            .game-map-container {
+                height: 55%;
+            }
+
+            .mission-details {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .mission-image {
+                height: 150px;
+            }
+
+            .mission-description {
+                max-height: 120px;
+            }
+
+            .completion-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .leaderboard-container {
+                top: 10px;
+                right: 10px;
+                width: 260px;
+                max-height: calc(100vh - 20px);
+            }
+
+            .bottom-controls {
+                padding: 10px 12px;
+                gap: 8px;
+            }
+
+            .control-btn {
+                min-width: 110px;
+                padding: 10px 14px;
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .game-panel {
+                padding: 10px;
+                height: 50%;
+            }
+
+            .game-map-container {
+                height: 50%;
+            }
+
+            .quiz-options {
+                grid-template-columns: 1fr;
+            }
+
+            .leaderboard-container {
+                position: fixed;
+                top: 10px;
+                right: 10px;
+                width: 250px;
+                z-index: 1000;
+                max-height: calc(100vh - 20px);
+            }
+
+            .completion-modal .modal-content {
+                padding: 15px;
+            }
+
+            .completion-stats {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+
+            .modal-title {
+                font-size: 20px;
+            }
+
+            .modal-subtitle {
+                font-size: 12px;
+            }
+
+            .completion-badge {
+                width: 70px;
+                height: 70px;
+                font-size: 28px;
+            }
+
+            .stat-value {
+                font-size: 16px;
+            }
+
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .achievement-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .bottom-controls {
+                padding: 8px 10px;
+                gap: 6px;
+            }
+
+            .control-btn {
+                min-width: 100px;
+                padding: 8px 12px;
+                font-size: 11px;
+                gap: 5px;
+            }
+        }
+
+        @media (max-height: 700px) {
+            .game-panel {
+                padding: 10px;
+            }
+
+            .player-avatar {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+
+            .mission-item {
+                padding: 8px;
+                margin-bottom: 6px;
+                min-height: 55px;
+            }
+
+            .achievement-item {
+                height: 65px;
+                padding: 6px;
+            }
+
+                .achievement-item i {
+                    font-size: 16px;
+                }
+
+            .leaderboard-container {
+                padding: 10px;
+            }
+
+            .bottom-controls {
+                padding: 8px 10px;
+            }
+
+            .control-btn {
+                padding: 8px 12px;
+                min-width: 110px;
+                font-size: 12px;
+            }
+        }
+
+        /* 确保地图不覆盖排行榜 */
+        .leaflet-container {
+            z-index: 1 !important;
+        }
+
+        .leaflet-control-container {
+            z-index: 1 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 左侧游戏面板 -->
+        <div class="game-panel">
+            <div class="game-header">
+                <div class="game-title">重走长征路</div>
+                <div class="game-subtitle">纪念中国工农红军长征胜利互动游戏</div>
+            </div>
+
+            <!-- 玩家信息 -->
+            <div class="player-card">
+                <div class="player-info">
+                    <div class="player-avatar" id="playerAvatar">红</div>
+                    <div class="player-stats">
+                        <h3 id="playerName">红军战士</h3>
+                        <p>军衔: <span id="playerRank">列兵</span></p>
+                        <p>士气: <span id="playerMorale">100</span>/100</p>
+                        <div class="mileage-display">
+                            <div>已行军里程:</div>
+                            <div class="mileage-value" id="playerDistance">0<span class="mileage-unit">km</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 时间显示 -->
+            <div class="time-display">
+                <div class="time-label">游戏时间</div>
+                <div class="time-value" id="gameTimeDisplay">00:00:00</div>
+            </div>
+
+            <!-- 游戏进度 -->
+            <div class="progress-section">
+                <div class="progress-label">
+                    <span>长征进度</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <!-- 当前任务 -->
+            <div class="mission-section">
+                <div class="mission-list-header">
+                    <h3><i class="fas fa-flag-checkered"></i> 当前任务</h3>
+                </div>
+                <div class="mission-list">
+                    <div class="mission-list-content" id="missionList">
+                        <!-- 任务列表由JS动态生成 -->
+                    </div>
+                </div>
+                <div class="current-location">
+                    已到达: <span id="currentLocation">江西瑞金</span>
+                </div>
+            </div>
+
+            <!-- 成就展示 -->
+            <div class="achievements">
+                <div class="achievements-header">
+                    <i class="fas fa-trophy"></i> 成就徽章
+                </div>
+                <div class="achievement-grid" id="achievementGrid">
+                    <!-- 成就徽章由JS动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧游戏地图 -->
+        <div class="game-map-container">
+            <div id="gameMap"></div>
+
+            <!-- 底部控制栏 -->
+            <div class="bottom-controls">
+                <button class="control-btn primary" onclick="startGame()" id="startBtn">
+                    <i class="fas fa-play"></i> 开始长征
+                </button>
+                <button class="control-btn secondary" onclick="pauseGame()" id="pauseBtn">
+                    <i class="fas fa-pause"></i> 暂停
+                </button>
+                <button class="control-btn secondary" onclick="showHint()">
+                    <i class="fas fa-lightbulb"></i> 提示
+                </button>
+                <button class="control-btn secondary" onclick="saveGame()">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+                <button class="control-btn danger" onclick="resetGame()">
+                    <i class="fas fa-redo"></i> 重置
+                </button>
+                <button class="control-btn secondary" onclick="window.location.href='HtmlPage1.html'">
+                    <i class="fas fa-map-marked-alt"></i> 纪念馆
+                </button>
+            </div>
+
+            <!-- 行军小战士图标 -->
+            <img src="./images/soldier.png"
+                 class="marching-soldier" id="marchingSoldier"
+                 style="display: none; width: 28px; height: 28px;">
+        </div>
+
+        <!-- 排行榜 -->
+        <div class="leaderboard-container" id="leaderboardContainer">
+            <div class="leaderboard-header">
+                <div class="leaderboard-title">
+                    <i class="fas fa-crown"></i> 英雄榜
+                </div>
+                <div style="font-size: 11px; color: var(--text-sub);">点击切换</div>
+            </div>
+
+            <!-- 排行榜选项卡 -->
+            <div class="leaderboard-tabs">
+                <button class="leaderboard-tab active" onclick="switchLeaderboardTab('global')">英雄榜</button>
+                <button class="leaderboard-tab" onclick="switchLeaderboardTab('personal')">我的成绩</button>
+            </div>
+
+            <!-- 英雄榜列表 -->
+            <div class="leaderboard-list" id="globalLeaderboardList">
+                <!-- 英雄榜由JS动态生成 -->
+            </div>
+
+            <!-- 个人成绩列表 -->
+            <div class="leaderboard-list" id="personalLeaderboardList" style="display: none;">
+                <!-- 个人成绩由JS动态生成 -->
+            </div>
+
+            <!-- 个人最佳统计 -->
+            <div class="personal-best-stats" id="personalBestStats" style="display: none;">
+                <div class="personal-best-title">
+                    <i class="fas fa-trophy"></i> 个人最佳记录
+                </div>
+                <div class="best-stat">
+                    <span class="stat-label">最短用时</span>
+                    <span class="stat-value" id="bestTimeStat">00:00:00</span>
+                </div>
+                <div class="best-stat">
+                    <span class="stat-label">最高得分</span>
+                    <span class="stat-value" id="bestScoreStat">0</span>
+                </div>
+                <div class="best-stat">
+                    <span class="stat-label">最佳军衔</span>
+                    <span class="stat-value" id="bestRankStat">列兵</span>
+                </div>
+                <div class="best-stat">
+                    <span class="stat-label">总完成次数</span>
+                    <span class="stat-value" id="totalCompletionsStat">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏介绍弹窗 -->
+    <div class="game-modal" id="introModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeIntroModal()">&times;</button>
+            <div class="modal-header">
+                <div class="modal-title">重走长征路</div>
+                <div class="modal-subtitle">纪念中国工农红军长征胜利互动游戏</div>
+            </div>
+            <div class="modal-body">
+                <p style="text-align: center; margin-bottom: 15px; font-size: 16px; line-height: 1.5; color: var(--text-main);">
+                    <strong>1934年10月</strong>，中央红军从江西瑞金出发，开始艰苦卓绝的二万五千里长征。<br>
+                    <strong>1936年10月</strong>，红军三大主力在甘肃会宁胜利会师，长征胜利结束。
+                </p>
+
+                <div class="mission-details">
+                    <div class="mission-image">
+                        <img id="introImage" src="./images/longmarch_route.jpg" alt="长征路线" style="display: none;">
+                        <div class="placeholder" id="introPlaceholder">
+                            <i class="fas fa-map" style="font-size: 40px; margin-bottom: 10px; color: #666;"></i>
+                            <p>长征路线图<br><small>图片路径: ./images/longmarch_route.jpg</small></p>
+                        </div>
+                    </div>
+                    <div class="mission-description">
+                        <h4 style="color: var(--red-primary); margin-bottom: 10px;">游戏说明</h4>
+                        <ul style="padding-left: 18px; color: var(--text-sub); font-size: 14px;">
+                            <li>跟随红军长征路线，从瑞金出发，最终到达会宁</li>
+                            <li>途经14个重要历史节点，完成挑战任务</li>
+                            <li>回答问题、收集物资、躲避敌军围剿</li>
+                            <li>提升军衔，解锁成就徽章</li>
+                            <li>与其他玩家在英雄榜上竞争</li>
+                            <li>记录个人最佳成绩和最短用时</li>
+                            <li>实时显示已行军里程</li>
+                        </ul>
+                        <p style="margin-top: 15px; font-size: 13px; color: #B8860B;">
+                            <i class="fas fa-star"></i> 游戏会自动保存进度，您可以随时继续
+                        </p>
+                        <p style="margin-top: 10px; font-size: 11px; color: var(--text-sub);">
+                            <i class="fas fa-info-circle"></i> 图片说明：请将您的图片放入 ./images/ 文件夹中，并确保文件名正确
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="control-btn primary" style="padding: 12px 30px; font-size: 14px;" onclick="closeIntroModal()">
+                    开始长征 <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务详情弹窗 -->
+    <div class="game-modal" id="missionModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeMissionModal()">&times;</button>
+            <div class="modal-header">
+                <div class="modal-title" id="missionModalTitle">任务名称</div>
+                <div class="modal-subtitle" id="missionModalSubtitle">任务描述</div>
+            </div>
+            <div class="modal-body">
+                <div class="mission-details">
+                    <div class="mission-image">
+                        <img id="missionImage" src="" alt="任务图片" style="display: none;">
+                        <div class="placeholder" id="missionPlaceholder">
+                            <i class="fas fa-mountain" style="font-size: 40px; margin-bottom: 10px; color: #666;"></i>
+                            <p>任务图片<br><small id="missionImagePath">图片加载中...</small></p>
+                        </div>
+                    </div>
+                    <div class="mission-description" id="missionDescription">
+                        <!-- 任务描述由JS动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 问答部分 -->
+                <div class="quiz-container" id="quizContainer" style="display: none;">
+                    <div class="quiz-question" id="quizQuestion">问题内容</div>
+                    <div class="quiz-options" id="quizOptions">
+                        <!-- 选项由JS动态生成 -->
+                    </div>
+                    <div id="quizResult" style="margin-top: 15px; display: none;">
+                        <p id="resultText" style="font-size: 16px;"></p>
+                        <p id="resultExplanation" style="margin-top: 8px; font-size: 13px; color: var(--text-sub);"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="control-btn secondary" onclick="closeMissionModal()" id="cancelMissionBtn">
+                    取消
+                </button>
+                <button class="control-btn primary" onclick="startMission()" id="startMissionBtn">
+                    开始挑战
+                </button>
+                <button class="control-btn primary" onclick="nextMission()" id="nextMissionBtn" style="display: none;">
+                    继续前进 <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏完成弹窗 -->
+    <div class="game-modal completion-modal" id="completionModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeCompletionModal()">&times;</button>
+            <div class="modal-header">
+                <div class="modal-title">长征胜利会师！</div>
+                <div class="modal-subtitle">恭喜您完成重走长征路</div>
+            </div>
+            <div class="modal-body">
+                <div class="completion-badge">
+                    <i class="fas fa-award"></i>
+                </div>
+                <p style="font-size: 16px; margin-bottom: 15px; color: #B8860B;">
+                    您成功完成了二万五千里长征的壮举！
+                </p>
+
+                <div class="completion-stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="finalDistance">0</div>
+                        <div class="stat-label">总里程</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="finalScore">0</div>
+                        <div class="stat-label">总积分</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="finalTime">00:00:00</div>
+                        <div class="stat-label">游戏用时</div>
+                    </div>
+                </div>
+
+                <div class="completion-stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="finalMissions">0/14</div>
+                        <div class="stat-label">完成任务</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="finalRank">列兵</div>
+                        <div class="stat-label">最终军衔</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="finalMorale">100</div>
+                        <div class="stat-label">最终士气</div>
+                    </div>
+                </div>
+
+                <!-- 个人最佳记录对比 -->
+                <div class="personal-best-comparison" id="personalBestComparison">
+                    <div class="comparison-title">
+                        <i class="fas fa-trophy"></i> 个人记录对比
+                    </div>
+                    <div class="comparison-grid">
+                        <div class="comparison-item">
+                            <div class="comparison-label">本次成绩</div>
+                            <div class="comparison-value" id="currentRecordTime">00:00:00</div>
+                        </div>
+                        <div class="comparison-item">
+                            <div class="comparison-label">最短用时</div>
+                            <div class="comparison-value" id="bestRecordTime">00:00:00</div>
+                        </div>
+                    </div>
+                    <div class="new-record-message" id="newRecordMessage">
+                        <i class="fas fa-crown"></i> 恭喜！创造了新的最短用时记录！
+                    </div>
+                </div>
+
+                <p style="font-size: 13px; margin-top: 12px; color: var(--text-sub); line-height: 1.5;">
+                    您的英勇表现已被记录在英雄榜上！<br>
+                    长征精神，永放光芒！
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button class="control-btn primary" onclick="restartGame()" style="flex: 1;">
+                    <i class="fas fa-redo"></i> 重新开始
+                </button>
+                <button class="control-btn secondary" onclick="shareAchievement()" style="flex: 1;">
+                    <i class="fas fa-share-alt"></i> 分享成就
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏全局变量
+        let gameMap;
+        let gameState = {
+            playerName: "红军战士",
+            playerRank: "列兵",
+            currentMileage: 0,
+            morale: 100,
+            currentLocation: "江西瑞金",
+            currentMission: 0,
+            completedMissions: [],
+            score: 0,
+            // 时间相关状态
+            gameStartTime: null,
+            lastResumeTime: null,
+            totalPlayTime: 0,
+            isPaused: true,
+            isGameActive: false,
+            gameCompleted: false
+        };
+
+        // 个人成绩记录数组
+        let personalRecords = [];
+
+        // 内存存储替代方案
+        let memoryStorage = {
+            longMarchGameState: null,
+            longMarchAchievements: null,
+            longMarchPersonalRecords: null
+        };
+
+        // 图片路径配置
+        const imagePaths = {
+            // 行军小战士图标
+            soldier: "./images/soldier.png",
+
+            // 介绍页面图片
+            intro: "./images/longmarch_route.jpg",
+
+            // 任务图片 - 请将您的图片放入 ./images/ 文件夹中，并使用以下文件名
+            missions: [
+                "./images/mission1_ruijin.jpg",        // 江西瑞金出发
+                "./images/mission2_xiangjiang.jpg",    // 血战湘江
+                "./images/mission3_zunyi.jpg",         // 遵义会议
+                "./images/mission4_chishui.jpg",       // 四渡赤水
+                "./images/mission5_jinshajiang.jpg",   // 巧渡金沙江
+                "./images/mission6_dadube.jpg",        // 强渡大渡河
+                "./images/mission7_ludingqiao.jpg",    // 飞夺泸定桥
+                "./images/mission8_jiajinshan.jpg",    // 翻越夹金山
+                "./images/mission9_maogong.jpg",       // 懋功会师
+                "./images/mission10_caodi.jpg",        // 过草地
+                "./images/mission11_lazikou.jpg",      // 突破腊子口
+                "./images/mission12_liupanshan.jpg",   // 翻越六盘山
+                "./images/mission13_wuqi.jpg",         // 吴起镇会师
+                "./images/mission14_huining.jpg"       // 三大主力会宁会师
+            ],
+
+            // 备用图片（如果指定图片不存在时使用）
+            fallback: "./images/fallback.jpg"
+        };
+
+        // 长征任务数据
+        const longMarchMissions = [
+            {
+                id: 1,
+                name: "江西瑞金出发",
+                location: "江西瑞金",
+                coordinates: [25.8796, 116.0275],
+                description: "1934年10月，中央红军从江西瑞金出发，开始了举世闻名的二万五千里长征。这是长征的起点，也是中国革命史上的重要转折点。",
+                challenge: {
+                    type: "quiz",
+                    question: "中央红军何时从瑞金出发开始长征？",
+                    options: ["1933年10月", "1934年10月", "1935年10月", "1936年10月"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是1934年10月。中央红军于1934年10月从江西瑞金出发，开始长征。"
+                },
+                mileage: 0,
+                distanceToNext: 400,
+                image: imagePaths.missions[0],
+                imageAlt: "江西瑞金出发"
+            },
+            {
+                id: 2,
+                name: "血战湘江",
+                location: "湖南湘江",
+                coordinates: [26.3927, 111.6197],
+                description: "湘江战役是中央红军长征中最惨烈的一战。红军以巨大牺牲突破了国民党军的第四道封锁线，从8万余人锐减至3万余人。",
+                challenge: {
+                    type: "quiz",
+                    question: "湘江战役后，中央红军从多少人减少到多少人？",
+                    options: ["10万减至5万", "8万减至3万", "6万减至2万", "12万减至4万"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是8万减至3万。湘江战役后，中央红军从8万余人锐减至3万余人，损失惨重。"
+                },
+                mileage: 400,
+                distanceToNext: 400,
+                image: imagePaths.missions[1],
+                imageAlt: "血战湘江"
+            },
+            {
+                id: 3,
+                name: "遵义会议",
+                location: "贵州遵义",
+                coordinates: [27.6990, 106.9313],
+                description: "1935年1月，中共中央在遵义召开政治局扩大会议，确立了毛泽东在红军和党中央的领导地位，是党的历史上生死攸关的转折点。",
+                challenge: {
+                    type: "quiz",
+                    question: "遵义会议确立了谁在红军和党中央的领导地位？",
+                    options: ["周恩来", "朱德", "毛泽东", "王明"],
+                    correctAnswer: 2,
+                    explanation: "正确答案是毛泽东。遵义会议确立了毛泽东在红军和党中央的领导地位，是党的历史上生死攸关的转折点。"
+                },
+                mileage: 800,
+                distanceToNext: 400,
+                image: imagePaths.missions[2],
+                imageAlt: "遵义会议"
+            },
+            {
+                id: 4,
+                name: "四渡赤水",
+                location: "贵州赤水",
+                coordinates: [28.5891, 105.7029],
+                description: "四渡赤水是毛泽东军事指挥的得意之笔。红军在川黔滇边境迂回穿插，巧妙摆脱了国民党军的围追堵截，掌握了战略主动权。",
+                challenge: {
+                    type: "quiz",
+                    question: "四渡赤水是谁军事指挥的得意之笔？",
+                    options: ["朱德", "周恩来", "毛泽东", "彭德怀"],
+                    correctAnswer: 2,
+                    explanation: "正确答案是毛泽东。四渡赤水是毛泽东军事指挥的得意之笔，红军巧妙摆脱了国民党军的围追堵截。"
+                },
+                mileage: 1200,
+                distanceToNext: 400,
+                image: imagePaths.missions[3],
+                imageAlt: "四渡赤水"
+            },
+            {
+                id: 5,
+                name: "巧渡金沙江",
+                location: "云南金沙江",
+                coordinates: [26.6550, 100.1913],
+                description: "1935年5月，红军凭借七只小船，经过七天七夜，全部渡过金沙江，摆脱了数十万国民党军的围追堵截，取得了战略转移的决定性胜利。",
+                challenge: {
+                    type: "quiz",
+                    question: "红军用了多长时间全部渡过金沙江？",
+                    options: ["三天三夜", "五天五夜", "七天七夜", "九天九夜"],
+                    correctAnswer: 2,
+                    explanation: "正确答案是七天七夜。红军凭借七只小船，经过七天七夜，全部渡过金沙江。"
+                },
+                mileage: 1600,
+                distanceToNext: 400,
+                image: imagePaths.missions[4],
+                imageAlt: "巧渡金沙江"
+            },
+            {
+                id: 6,
+                name: "强渡大渡河",
+                location: "四川大渡河",
+                coordinates: [29.5488, 102.1734],
+                description: "1935年5月，红军在安顺场强渡大渡河。由17名勇士组成的突击队，冒着枪林弹雨成功渡河，为后续部队打开了通道。",
+                challenge: {
+                    type: "quiz",
+                    question: "强渡大渡河的突击队由多少名勇士组成？",
+                    options: ["12名", "17名", "22名", "25名"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是17名。由17名勇士组成的突击队，冒着枪林弹雨成功强渡大渡河。"
+                },
+                mileage: 2000,
+                distanceToNext: 100,
+                image: imagePaths.missions[5],
+                imageAlt: "强渡大渡河"
+            },
+            {
+                id: 7,
+                name: "飞夺泸定桥",
+                location: "四川泸定",
+                coordinates: [29.9142, 102.2335],
+                description: "1935年5月29日，红军22名勇士冒着敌人密集火力，攀着铁索向对岸冲击，成功夺取泸定桥，保证了红军主力渡过大渡河。",
+                challenge: {
+                    type: "quiz",
+                    question: "飞夺泸定桥的勇士有多少名？",
+                    options: ["18名", "22名", "25名", "30名"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是22名。红军22名勇士冒着敌人密集火力，成功夺取泸定桥。"
+                },
+                mileage: 2100,
+                distanceToNext: 200,
+                image: imagePaths.missions[6],
+                imageAlt: "飞夺泸定桥"
+            },
+            {
+                id: 8,
+                name: "翻越夹金山",
+                location: "四川夹金山",
+                coordinates: [30.9046, 102.7025],
+                description: "夹金山是中央红军长征中翻越的第一座大雪山，海拔4000多米，终年积雪，空气稀薄。红军以惊人毅力征服了这座雪山。",
+                challenge: {
+                    type: "quiz",
+                    question: "夹金山是中央红军长征中翻越的第几座大雪山？",
+                    options: ["第一座", "第二座", "第三座", "第四座"],
+                    correctAnswer: 0,
+                    explanation: "正确答案是第一座。夹金山是中央红军长征中翻越的第一座大雪山。"
+                },
+                mileage: 2300,
+                distanceToNext: 200,
+                image: imagePaths.missions[7],
+                imageAlt: "翻越夹金山"
+            },
+            {
+                id: 9,
+                name: "懋功会师",
+                location: "四川懋功",
+                coordinates: [31.4763, 102.3641],
+                description: "1935年6月，中央红军与红四方面军在懋功胜利会师。这是红军长征中的第一次大会师，极大地鼓舞了红军士气。",
+                challenge: {
+                    type: "quiz",
+                    question: "懋功会师是中央红军与哪支红军部队会师？",
+                    options: ["红二方面军", "红四方面军", "红二十五军", "红十五军团"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是红四方面军。1935年6月，中央红军与红四方面军在懋功胜利会师。"
+                },
+                mileage: 2500,
+                distanceToNext: 500,
+                image: imagePaths.missions[8],
+                imageAlt: "懋功会师"
+            },
+            {
+                id: 10,
+                name: "过草地",
+                location: "川西北草原",
+                coordinates: [33.0000, 102.5000],
+                description: "松潘草地位于川西北，面积约1.5万平方公里，海拔3500米以上，气候恶劣，沼泽密布。红军用了一周时间穿越草地，付出了巨大牺牲。",
+                challenge: {
+                    type: "quiz",
+                    question: "红军穿越松潘草地大约用了多长时间？",
+                    options: ["3天", "7天", "10天", "15天"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是7天。红军用了一周时间穿越松潘草地，付出了巨大牺牲。"
+                },
+                mileage: 3000,
+                distanceToNext: 500,
+                image: imagePaths.missions[9],
+                imageAlt: "过草地"
+            },
+            {
+                id: 11,
+                name: "突破腊子口",
+                location: "甘肃腊子口",
+                coordinates: [34.1296, 103.8320],
+                description: "腊子口是川甘交界的天险隘口，素有'天险门户'之称。1935年9月，红军正面强攻与迂回包抄相结合，一举突破腊子口，打开了北上通道。",
+                challenge: {
+                    type: "quiz",
+                    question: "腊子口战役发生在哪一年？",
+                    options: ["1934年", "1935年", "1936年", "1937年"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是1935年。1935年9月，红军一举突破腊子口，打开了北上通道。"
+                },
+                mileage: 3500,
+                distanceToNext: 500,
+                image: imagePaths.missions[10],
+                imageAlt: "突破腊子口"
+            },
+            {
+                id: 12,
+                name: "翻越六盘山",
+                location: "宁夏六盘山",
+                coordinates: [35.5663, 106.2067],
+                description: "六盘山是红军长征中翻越的最后一座大山。1935年10月，毛泽东登上六盘山，写下了气壮山河的《清平乐·六盘山》。",
+                challenge: {
+                    type: "quiz",
+                    question: "毛泽东在哪座山上写下了《清平乐·六盘山》？",
+                    options: ["岷山", "六盘山", "夹金山", "大雪山"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是六盘山。1935年10月，毛泽东登上六盘山，写下了《清平乐·六盘山》。"
+                },
+                mileage: 4000,
+                distanceToNext: 500,
+                image: imagePaths.missions[11],
+                imageAlt: "翻越六盘山"
+            },
+            {
+                id: 13,
+                name: "吴起镇会师",
+                location: "陕西吴起",
+                coordinates: [36.9273, 108.1771],
+                description: "1935年10月，中央红军到达陕北吴起镇，与陕北红军胜利会师，标志着中央红军长征的结束。",
+                challenge: {
+                    type: "quiz",
+                    question: "中央红军何时到达陕北吴起镇？",
+                    options: ["1934年10月", "1935年10月", "1936年10月", "1937年10月"],
+                    correctAnswer: 1,
+                    explanation: "正确答案是1935年10月。1935年10月，中央红军到达陕北吴起镇，与陕北红军胜利会师。"
+                },
+                mileage: 4500,
+                distanceToNext: 500,
+                image: imagePaths.missions[12],
+                imageAlt: "吴起镇会师"
+            },
+            {
+                id: 14,
+                name: "三大主力会宁会师",
+                location: "甘肃会宁",
+                coordinates: [35.6922, 105.0545],
+                description: "1936年10月，红一、二、四方面军在甘肃会宁胜利会师，标志着长征的胜利结束。长征是人类历史上的伟大奇迹。",
+                challenge: {
+                    type: "quiz",
+                    question: "红军三大主力何时在会宁胜利会师？",
+                    options: ["1934年10月", "1935年10月", "1936年10月", "1937年10月"],
+                    correctAnswer: 2,
+                    explanation: "正确答案是1936年10月。1936年10月，红军三大主力在甘肃会宁胜利会师，长征胜利结束。"
+                },
+                mileage: 5000,
+                distanceToNext: 0,
+                image: imagePaths.missions[13],
+                imageAlt: "三大主力会宁会师"
+            }
+        ];
+
+        // 成就数据
+        const achievements = [
+            { id: 1, name: "长征起点", icon: "fas fa-flag", description: "从瑞金出发", unlocked: true },
+            { id: 2, name: "突破封锁", icon: "fas fa-shield-alt", description: "完成湘江战役", unlocked: false },
+            { id: 3, name: "历史转折", icon: "fas fa-history", description: "完成遵义会议", unlocked: false },
+            { id: 4, name: "用兵如神", icon: "fas fa-chess", description: "完成四渡赤水", unlocked: false },
+            { id: 5, name: "巧渡天险", icon: "fas fa-water", description: "完成巧渡金沙江", unlocked: false },
+            { id: 6, name: "勇者无畏", icon: "fas fa-fist-raised", description: "完成强渡大渡河", unlocked: false },
+            { id: 7, name: "铁索勇士", icon: "fas fa-bridge", description: "完成飞夺泸定桥", unlocked: false },
+            { id: 8, name: "雪山雄鹰", icon: "fas fa-mountain", description: "完成翻越夹金山", unlocked: false },
+            { id: 9, name: "胜利会师", icon: "fas fa-handshake", description: "完成懋功会师", unlocked: false },
+            { id: 10, name: "草地征服者", icon: "fas fa-seedling", description: "完成过草地", unlocked: false },
+            { id: 11, name: "天险突破", icon: "fas fa-door-open", description: "完成突破腊子口", unlocked: false },
+            { id: 12, name: "诗篇永存", icon: "fas fa-pen-nib", description: "完成翻越六盘山", unlocked: false },
+            { id: 13, name: "陕北到达", icon: "fas fa-map-marker-alt", description: "完成吴起镇会师", unlocked: false },
+            { id: 14, name: "长征胜利", icon: "fas fa-trophy", description: "完成会宁会师", unlocked: false }
+        ];
+
+        // 排行榜数据 - 全局英雄榜
+        let globalLeaderboard = [
+            { id: 1, name: "红军战士", score: 12500, rank: "上将", time: "12:34:21", playTime: 45261000, date: "2024-01-15", mileage: 5000 },
+            { id: 2, name: "长征先锋", score: 11200, rank: "中将", time: "13:21:45", playTime: 48105000, date: "2024-01-16", mileage: 5000 },
+            { id: 3, name: "红色传承", score: 9800, rank: "少将", time: "14:05:33", playTime: 50733000, date: "2024-01-17", mileage: 5000 },
+            { id: 4, name: "星火燎原", score: 8500, rank: "大校", time: "15:42:19", playTime: 56539000, date: "2024-01-18", mileage: 5000 },
+            { id: 5, name: "革命火种", score: 7200, rank: "上校", time: "16:28:07", playTime: 59287000, date: "2024-01-19", mileage: 5000 },
+            { id: 6, name: "新长征人", score: 6500, rank: "中校", time: "17:15:42", playTime: 62142000, date: "2024-01-20", mileage: 5000 },
+            { id: 7, name: "红色记忆", score: 5800, rank: "少校", time: "18:22:19", playTime: 66139000, date: "2024-01-21", mileage: 5000 },
+            { id: 8, name: "历史见证", score: 5200, rank: "上尉", time: "19:08:37", playTime: 68917000, date: "2024-01-22", mileage: 5000 },
+            { id: 9, name: "革命后代", score: 4800, rank: "中尉", time: "20:14:25", playTime: 72865000, date: "2024-01-23", mileage: 5000 },
+            { id: 10, name: "传承者", score: 4200, rank: "少尉", time: "21:30:15", playTime: 77415000, date: "2024-01-24", mileage: 5000 }
+        ];
+
+        // 时间更新计时器
+        let gameTimer = null;
+        // 里程动画计时器
+        let mileageAnimationTimer = null;
+
+        // 页面加载初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 强制显示排行榜
+            document.getElementById('leaderboardContainer').style.display = 'block';
+            document.getElementById('leaderboardContainer').style.visibility = 'visible';
+            document.getElementById('leaderboardContainer').style.opacity = '1';
+
+            initGame();
+            showIntroModal();
+        });
+
+        // 初始化游戏
+        function initGame() {
+            // 初始化地图 - 使用浅色地图
+            gameMap = L.map('gameMap', {
+                zoomControl: false
+            }).setView([28.0, 106.0], 5);
+
+            // 添加浅色地图样式
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 10,
+                minZoom: 3
+            }).addTo(gameMap);
+
+            // 自定义缩放控件
+            L.control.zoom({
+                position: 'bottomright'
+            }).addTo(gameMap);
+
+            // 绘制长征路线
+            drawLongMarchRoute();
+
+            // 添加任务标记点
+            addMissionMarkers();
+
+            // 加载游戏状态
+            loadGameState();
+
+            // 初始化UI
+            updatePlayerInfo();
+            renderMissionList();
+            renderAchievements();
+            renderGlobalLeaderboard();
+            renderPersonalRecords();
+
+            // 确保排行榜在最前面
+            ensureLeaderboardOnTop();
+
+            // 开始更新时间显示
+            startTimeDisplay();
+
+            // 设置介绍页面图片
+            setupIntroImage();
+
+            // 如果游戏已经完成，显示完成界面
+            if (gameState.gameCompleted) {
+                setTimeout(() => {
+                    showCompletionModal();
+                }, 1000);
+            }
+        }
+
+        // 设置介绍页面图片
+        function setupIntroImage() {
+            const introImg = document.getElementById('introImage');
+            const introPlaceholder = document.getElementById('introPlaceholder');
+
+            // 检查图片是否存在
+            checkImageExists(imagePaths.intro, function(exists) {
+                if (exists) {
+                    introImg.style.display = 'block';
+                    introPlaceholder.style.display = 'none';
+                    introImg.src = imagePaths.intro;
+                } else {
+                    introImg.style.display = 'none';
+                    introPlaceholder.style.display = 'flex';
+                    introPlaceholder.innerHTML = `
+                        <i class="fas fa-map" style="font-size: 40px; margin-bottom: 10px; color: #666;"></i>
+                        <p>长征路线图<br><small>请将图片放入: ${imagePaths.intro}</small></p>
+                    `;
+                }
+            });
+        }
+
+        // 检查图片是否存在
+        function checkImageExists(url, callback) {
+            const img = new Image();
+            img.onload = function() {
+                callback(true);
+            };
+            img.onerror = function() {
+                callback(false);
+            };
+            img.src = url;
+        }
+
+        // 开始时间显示
+        function startTimeDisplay() {
+            if (gameTimer) clearInterval(gameTimer);
+
+            gameTimer = setInterval(() => {
+                updateTimeDisplay();
+            }, 1000);
+
+            // 立即更新一次
+            updateTimeDisplay();
+        }
+
+        // 更新时间显示
+        function updateTimeDisplay() {
+            const totalTime = getCurrentPlayTime();
+            document.getElementById('gameTimeDisplay').textContent = formatTime(totalTime);
+        }
+
+        // 获取当前游戏时间（毫秒）
+        function getCurrentPlayTime() {
+            let totalTime = gameState.totalPlayTime;
+
+            // 如果游戏正在运行（未暂停），加上从最后一次恢复到现在的时间
+            if (!gameState.isPaused && gameState.lastResumeTime) {
+                totalTime += (Date.now() - gameState.lastResumeTime);
+            }
+
+            return totalTime;
+        }
+
+        // 确保排行榜在最前面
+        function ensureLeaderboardOnTop() {
+            const leaderboard = document.getElementById('leaderboardContainer');
+            if (leaderboard) {
+                leaderboard.style.zIndex = '1000';
+                leaderboard.style.display = 'block';
+                leaderboard.style.visibility = 'visible';
+                leaderboard.style.opacity = '1';
+            }
+        }
+
+        // 切换排行榜选项卡
+        function switchLeaderboardTab(tab) {
+            // 更新选项卡按钮状态
+            const tabs = document.querySelectorAll('.leaderboard-tab');
+            tabs.forEach(t => {
+                if (t.textContent.includes(tab === 'global' ? '英雄榜' : '我的成绩')) {
+                    t.classList.add('active');
+                } else {
+                    t.classList.remove('active');
+                }
+            });
+
+            // 显示/隐藏对应的内容
+            if (tab === 'global') {
+                document.getElementById('globalLeaderboardList').style.display = 'block';
+                document.getElementById('personalLeaderboardList').style.display = 'none';
+                document.getElementById('personalBestStats').style.display = 'none';
+            } else {
+                document.getElementById('globalLeaderboardList').style.display = 'none';
+                document.getElementById('personalLeaderboardList').style.display = 'block';
+                document.getElementById('personalBestStats').style.display = 'block';
+
+                // 更新个人最佳统计
+                updatePersonalBestStats();
+            }
+        }
+
+        // 查看个人成绩记录
+        function viewPersonalRecords() {
+            switchLeaderboardTab('personal');
+            ensureLeaderboardOnTop();
+        }
+
+        // 绘制长征路线
+        function drawLongMarchRoute() {
+            // 提取所有任务坐标
+            const routeCoordinates = longMarchMissions.map(mission => mission.coordinates);
+
+            // 绘制路线
+            L.polyline(routeCoordinates, {
+                color: '#C8102E',
+                weight: 4,
+                opacity: 0.8,
+                dashArray: '10, 10',
+                lineCap: 'round'
+            }).addTo(gameMap);
+
+            // 添加起点和终点特殊标记
+            const startPoint = longMarchMissions[0].coordinates;
+            const endPoint = longMarchMissions[longMarchMissions.length - 1].coordinates;
+
+            L.marker(startPoint, {
+                icon: L.divIcon({
+                    html: '<div style="background:#4CAF50;color:white;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;border:3px solid white;">起</div>',
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                })
+            }).addTo(gameMap).bindPopup('长征起点：江西瑞金');
+
+            L.marker(endPoint, {
+                icon: L.divIcon({
+                    html: '<div style="background:#C8102E;color:white;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;border:3px solid white;">终</div>',
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                })
+            }).addTo(gameMap).bindPopup('长征终点：甘肃会宁');
+        }
+
+        // 添加任务标记点
+        function addMissionMarkers() {
+            longMarchMissions.forEach((mission, index) => {
+                // 根据任务状态设置图标颜色
+                let iconColor = '#999999'; // 未解锁
+                if (gameState.completedMissions.includes(mission.id)) {
+                    iconColor = '#00CC00'; // 已完成
+                } else if (index === gameState.currentMission) {
+                    iconColor = '#FFD700'; // 当前任务
+                } else if (index <= gameState.currentMission) {
+                    iconColor = '#C8102E'; // 已解锁
+                }
+
+                const marker = L.marker(mission.coordinates, {
+                    icon: L.divIcon({
+                        html: `<div style="background:${iconColor};color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;border:2px solid white;">${index + 1}</div>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    })
+                }).addTo(gameMap);
+
+                marker.bindPopup(`
+                    <div style="max-width:220px;">
+                        <strong style="color:${iconColor};">${mission.name}</strong><br>
+                        <small>${mission.location}</small><br>
+                        <p style="margin-top:6px;font-size:11px;">累计里程: ${mission.mileage}km</p>
+                        <p style="margin-top:6px;font-size:11px;">${mission.description.substring(0, 80)}...</p>
+                        <button onclick="showMissionModal(${index})" style="width:100%;margin-top:6px;padding:4px;background:${iconColor};color:white;border:none;border-radius:4px;cursor:pointer;font-size:11px;">
+                            查看详情
+                        </button>
+                    </div>
+                `);
+
+                // 存储标记引用
+                mission.marker = marker;
+            });
+        }
+
+        // 显示介绍弹窗
+        function showIntroModal() {
+            document.getElementById('introModal').style.display = 'flex';
+        }
+
+        function closeIntroModal() {
+            document.getElementById('introModal').style.display = 'none';
+            // 如果游戏已经完成，不自动开始游戏
+            if (!gameState.gameCompleted) {
+                startGame();
+            }
+        }
+
+        // 开始游戏
+        function startGame() {
+            // 如果游戏已经完成，提示用户重新开始
+            if (gameState.gameCompleted) {
+                if (confirm("游戏已完成！是否要重新开始新游戏？")) {
+                    resetGame();
+                }
+                return;
+            }
+
+            // 如果是第一次开始游戏，记录开始时间
+            if (!gameState.gameStartTime) {
+                gameState.gameStartTime = Date.now();
+            }
+
+            // 记录恢复游戏的时间
+            gameState.lastResumeTime = Date.now();
+            gameState.isPaused = false;
+            gameState.isGameActive = true;
+
+            // 更新UI
+            document.getElementById('startBtn').innerHTML = '<i class="fas fa-play"></i> 继续长征';
+            document.getElementById('pauseBtn').innerHTML = '<i class="fas fa-pause"></i> 暂停';
+
+            // 显示行军小战士
+            const soldier = document.getElementById('marchingSoldier');
+            soldier.style.display = 'block';
+
+            // 移动到当前位置
+            const currentMission = longMarchMissions[gameState.currentMission];
+            if (currentMission) {
+                moveSoldierTo(currentMission.coordinates);
+                gameMap.setView(currentMission.coordinates, 6);
+            }
+
+            // 更新时间显示
+            updateTimeDisplay();
+
+            // 显示提示
+            showMessage("长征开始！从瑞金出发，向着胜利前进！");
+        }
+
+        // 暂停游戏
+        function pauseGame() {
+            if (!gameState.isGameActive) return;
+
+            if (!gameState.isPaused) {
+                // 计算从上次恢复到现在的时间，加到总游戏时间
+                if (gameState.lastResumeTime) {
+                    const now = Date.now();
+                    gameState.totalPlayTime += (now - gameState.lastResumeTime);
+                    gameState.lastResumeTime = null;
+                }
+
+                gameState.isPaused = true;
+                document.getElementById('pauseBtn').innerHTML = '<i class="fas fa-play"></i> 继续';
+                showMessage("游戏已暂停");
+            } else {
+                // 恢复游戏
+                gameState.lastResumeTime = Date.now();
+                gameState.isPaused = false;
+                document.getElementById('pauseBtn').innerHTML = '<i class="fas fa-pause"></i> 暂停';
+                showMessage("游戏继续");
+            }
+
+            // 更新时间显示
+            updateTimeDisplay();
+        }
+
+        // 显示任务列表
+        function renderMissionList() {
+            const missionList = document.getElementById('missionList');
+            missionList.innerHTML = '';
+
+            longMarchMissions.forEach((mission, index) => {
+                let statusClass = '';
+                let statusIcon = '';
+
+                if (gameState.completedMissions.includes(mission.id)) {
+                    statusClass = 'completed';
+                    statusIcon = '<i class="fas fa-check-circle" style="color:#00CC00;"></i>';
+                } else if (index === gameState.currentMission) {
+                    statusClass = 'active';
+                    statusIcon = '<i class="fas fa-exclamation-circle" style="color:#FFD700;"></i>';
+                } else if (index < gameState.currentMission) {
+                    statusIcon = '<i class="fas fa-unlock" style="color:#C8102E;"></i>';
+                } else {
+                    statusIcon = '<i class="fas fa-lock" style="color:#999;"></i>';
+                }
+
+                const missionItem = document.createElement('div');
+                missionItem.className = `mission-item ${statusClass}`;
+                missionItem.innerHTML = `
+                    <div class="mission-icon">
+                        ${statusIcon}
+                    </div>
+                    <div class="mission-info">
+                        <h4>${mission.name}</h4>
+                        <p>${mission.location} | 累计: ${mission.mileage} km</p>
+                    </div>
+                `;
+                missionItem.onclick = () => showMissionModal(index);
+
+                missionList.appendChild(missionItem);
+            });
+        }
+
+        // 显示任务详情弹窗
+        function showMissionModal(missionIndex) {
+            const mission = longMarchMissions[missionIndex];
+
+            // 检查任务是否可访问
+            if (missionIndex > gameState.currentMission && !gameState.completedMissions.includes(mission.id)) {
+                showMessage("请先完成前面的任务才能解锁此任务");
+                return;
+            }
+
+            // 更新弹窗内容
+            document.getElementById('missionModalTitle').textContent = mission.name;
+            document.getElementById('missionModalSubtitle').textContent = `${mission.location} | 累计里程: ${mission.mileage} km`;
+            document.getElementById('missionDescription').textContent = mission.description;
+
+            // 设置任务图片
+            setupMissionImage(mission.image, mission.imageAlt, missionIndex);
+
+            // 隐藏问答部分
+            document.getElementById('quizContainer').style.display = 'none';
+            document.getElementById('quizResult').style.display = 'none';
+
+            // 重置按钮状态
+            document.getElementById('startMissionBtn').style.display = 'block';
+            document.getElementById('cancelMissionBtn').style.display = 'block';
+            document.getElementById('nextMissionBtn').style.display = 'none';
+
+            // 根据任务状态设置按钮文本
+            if (gameState.completedMissions.includes(mission.id)) {
+                document.getElementById('startMissionBtn').textContent = '重新挑战';
+            } else if (missionIndex < gameState.currentMission) {
+                document.getElementById('startMissionBtn').textContent = '重新挑战';
+            } else {
+                document.getElementById('startMissionBtn').textContent = '开始挑战';
+            }
+
+            // 存储当前任务索引
+            document.getElementById('missionModal').dataset.missionIndex = missionIndex;
+
+            // 显示弹窗
+            document.getElementById('missionModal').style.display = 'flex';
+        }
+
+        // 设置任务图片
+        function setupMissionImage(imagePath, altText, missionIndex) {
+            const missionImg = document.getElementById('missionImage');
+            const missionPlaceholder = document.getElementById('missionPlaceholder');
+            const missionImagePath = document.getElementById('missionImagePath');
+
+            // 更新占位符文本
+            missionImagePath.textContent = `图片路径: ${imagePath}`;
+
+            // 检查图片是否存在
+            checkImageExists(imagePath, function(exists) {
+                if (exists) {
+                    missionImg.style.display = 'block';
+                    missionPlaceholder.style.display = 'none';
+                    missionImg.src = imagePath;
+                    missionImg.alt = altText;
+                } else {
+                    missionImg.style.display = 'none';
+                    missionPlaceholder.style.display = 'flex';
+                    missionPlaceholder.innerHTML = `
+                        <i class="fas fa-mountain" style="font-size: 40px; margin-bottom: 10px; color: #666;"></i>
+                        <p>${longMarchMissions[missionIndex].name}<br><small>请将图片放入: ${imagePath}</small></p>
+                    `;
+                }
+            });
+        }
+
+        // 关闭任务弹窗
+        function closeMissionModal() {
+            document.getElementById('missionModal').style.display = 'none';
+        }
+
+        // 开始任务挑战
+        function startMission() {
+            const missionIndex = parseInt(document.getElementById('missionModal').dataset.missionIndex);
+            const mission = longMarchMissions[missionIndex];
+
+            // 显示问答部分
+            document.getElementById('quizContainer').style.display = 'block';
+
+            // 设置问题
+            document.getElementById('quizQuestion').textContent = mission.challenge.question;
+
+            // 设置选项
+            const quizOptions = document.getElementById('quizOptions');
+            quizOptions.innerHTML = '';
+
+            mission.challenge.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'quiz-option';
+                optionDiv.textContent = option;
+                optionDiv.dataset.index = index;
+                optionDiv.onclick = () => selectAnswer(index, mission.challenge.correctAnswer);
+                quizOptions.appendChild(optionDiv);
+            });
+
+            // 隐藏开始按钮，显示取消按钮
+            document.getElementById('startMissionBtn').style.display = 'none';
+            document.getElementById('cancelMissionBtn').textContent = '取消挑战';
+        }
+
+        // 选择答案
+        function selectAnswer(selectedIndex, correctIndex) {
+            const options = document.querySelectorAll('.quiz-option');
+
+            // 移除所有选择状态
+            options.forEach(opt => {
+                opt.classList.remove('selected', 'correct', 'incorrect');
+            });
+
+            // 标记选择的答案
+            options[selectedIndex].classList.add('selected');
+
+            // 显示正确答案
+            options[correctIndex].classList.add('correct');
+
+            // 如果选错了，标记错误答案
+            if (selectedIndex !== correctIndex) {
+                options[selectedIndex].classList.add('incorrect');
+            }
+
+            // 显示结果
+            const resultDiv = document.getElementById('quizResult');
+            const resultText = document.getElementById('resultText');
+            const resultExplanation = document.getElementById('resultExplanation');
+
+            resultDiv.style.display = 'block';
+
+            if (selectedIndex === correctIndex) {
+                resultText.textContent = "回答正确！";
+                resultText.style.color = "#00CC00";
+
+                // 完成任务
+                completeMission(parseInt(document.getElementById('missionModal').dataset.missionIndex));
+            } else {
+                resultText.textContent = "回答错误！";
+                resultText.style.color = "#FF3333";
+            }
+
+            resultExplanation.textContent = longMarchMissions[parseInt(document.getElementById('missionModal').dataset.missionIndex)].challenge.explanation;
+
+            // 显示下一步按钮
+            document.getElementById('nextMissionBtn').style.display = 'block';
+            document.getElementById('cancelMissionBtn').style.display = 'none';
+        }
+
+        // 完成任务
+        function completeMission(missionIndex) {
+            const mission = longMarchMissions[missionIndex];
+
+            // 如果任务已经完成，不重复计算
+            if (gameState.completedMissions.includes(mission.id)) return;
+
+            // 更新游戏状态
+            gameState.completedMissions.push(mission.id);
+
+            // 只有当这个任务是当前任务时才增加currentMission
+            if (missionIndex === gameState.currentMission) {
+                gameState.currentMission = Math.min(missionIndex + 1, longMarchMissions.length - 1);
+            }
+
+            // 更新里程为当前完成任务的位置
+            updateMileage(mission.mileage);
+
+            gameState.score += 1000;
+
+            // 根据完成的任务数量提升军衔
+            if (gameState.completedMissions.length >= 3) gameState.playerRank = "上等兵";
+            if (gameState.completedMissions.length >= 6) gameState.playerRank = "下士";
+            if (gameState.completedMissions.length >= 9) gameState.playerRank = "中士";
+            if (gameState.completedMissions.length >= 12) gameState.playerRank = "上士";
+            if (gameState.completedMissions.length >= 14) gameState.playerRank = "少尉";
+
+            // 更新士气
+            gameState.morale = Math.min(100, gameState.morale + 20);
+
+            // 解锁成就
+            unlockAchievement(missionIndex + 1);
+
+            // 更新UI
+            updatePlayerInfo();
+            renderMissionList();
+            renderAchievements();
+
+            // 更新地图标记
+            updateMissionMarkers();
+
+            // 移动小战士到下一个位置（如果还有下一个任务）
+            if (missionIndex < longMarchMissions.length - 1) {
+                const nextMission = longMarchMissions[missionIndex + 1];
+                moveSoldierTo(nextMission.coordinates);
+                gameState.currentLocation = nextMission.location;
+            } else {
+                // 如果这是最后一个任务，移动到终点
+                moveSoldierTo(mission.coordinates);
+                gameState.currentLocation = mission.location;
+            }
+
+            // 检查游戏是否完成（所有任务都已完成）
+            if (gameState.completedMissions.length === longMarchMissions.length) {
+                // 在游戏完成时，确保时间计算准确
+                if (!gameState.isPaused && gameState.lastResumeTime) {
+                    const now = Date.now();
+                    gameState.totalPlayTime += (now - gameState.lastResumeTime);
+                    gameState.lastResumeTime = null;
+                    gameState.isPaused = true;
+                }
+
+                gameState.gameCompleted = true;
+
+                // 保存本次成绩到个人记录
+                savePersonalRecord();
+
+                setTimeout(() => {
+                    showCompletionModal();
+                }, 1500);
+            }
+
+            // 保存游戏状态
+            saveGameState();
+
+            // 显示消息
+            showMessage(`任务完成！获得1000积分！当前军衔：${gameState.playerRank}，累计里程：${mission.mileage}公里`);
+
+            // 更新排行榜
+            renderGlobalLeaderboard();
+        }
+
+        // 更新里程显示（带动画效果）
+        function updateMileage(newMileage) {
+            const oldMileage = gameState.currentMileage;
+            gameState.currentMileage = newMileage;
+
+            // 清除之前的动画计时器
+            if (mileageAnimationTimer) {
+                clearInterval(mileageAnimationTimer);
+            }
+
+            // 动画效果：从旧值逐渐增加到新值
+            let current = oldMileage;
+            const increment = Math.ceil((newMileage - oldMileage) / 20); // 分20步完成
+            const mileageElement = document.getElementById('playerDistance');
+
+            mileageAnimationTimer = setInterval(() => {
+                if (current < newMileage) {
+                    current += increment;
+                    if (current > newMileage) {
+                        current = newMileage;
+                    }
+                    mileageElement.innerHTML = current + '<span class="mileage-unit">km</span>';
+
+                    // 添加动画效果
+                    mileageElement.style.transform = 'scale(1.1)';
+                    setTimeout(() => {
+                        mileageElement.style.transform = 'scale(1)';
+                    }, 100);
+                } else {
+                    clearInterval(mileageAnimationTimer);
+                    mileageAnimationTimer = null;
+                }
+            }, 50);
+        }
+
+        // 保存个人成绩记录
+        function savePersonalRecord() {
+            const totalTime = getCurrentPlayTime();
+            const currentDate = new Date().toISOString().split('T')[0];
+            const recordId = Date.now(); // 使用时间戳作为唯一ID
+
+            // 创建新记录
+            const newRecord = {
+                id: recordId,
+                date: currentDate,
+                score: gameState.score,
+                rank: gameState.playerRank,
+                time: formatTime(totalTime),
+                playTime: totalTime,
+                mileage: gameState.currentMileage,
+                missions: gameState.completedMissions.length,
+                morale: gameState.morale,
+                isCurrent: true
+            };
+
+            // 添加到个人记录数组
+            personalRecords.unshift(newRecord); // 添加到开头，最新的在前面
+
+            // 限制记录数量（最多保存20条记录）
+            if (personalRecords.length > 20) {
+                personalRecords = personalRecords.slice(0, 20);
+            }
+
+            // 更新个人记录显示
+            renderPersonalRecords();
+
+            // 保存到本地存储
+            savePersonalRecordsToStorage();
+
+            return newRecord;
+        }
+
+        // 下一个任务
+        function nextMission() {
+            closeMissionModal();
+
+            // 如果有下一个任务，自动跳转到下一个任务
+            if (gameState.currentMission < longMarchMissions.length - 1) {
+                const nextMission = longMarchMissions[gameState.currentMission];
+                showMissionModal(gameState.currentMission);
+            }
+        }
+
+        // 移动小战士到指定位置
+        function moveSoldierTo(coordinates) {
+            const soldier = document.getElementById('marchingSoldier');
+            const mapBounds = gameMap.getBounds();
+            const mapPixelBounds = gameMap.getPixelBounds();
+            const soldierSize = 28;
+
+            // 计算屏幕坐标
+            const point = gameMap.latLngToContainerPoint(coordinates);
+
+            // 设置小战士位置
+            soldier.style.left = (point.x - soldierSize/2) + 'px';
+            soldier.style.top = (point.y - soldierSize) + 'px';
+
+            // 添加动画类
+            soldier.classList.add('animate__animated', 'animate__pulse');
+            setTimeout(() => {
+                soldier.classList.remove('animate__animated', 'animate__pulse');
+            }, 1000);
+        }
+
+        // 更新玩家信息
+        function updatePlayerInfo() {
+            document.getElementById('playerName').textContent = gameState.playerName;
+            document.getElementById('playerRank').textContent = gameState.playerRank;
+            document.getElementById('playerDistance').innerHTML = gameState.currentMileage + '<span class="mileage-unit">km</span>';
+            document.getElementById('playerMorale').textContent = gameState.morale;
+            document.getElementById('currentLocation').textContent = gameState.currentLocation;
+
+            // 更新进度条 - 根据已完成任务数量计算进度
+            const progressPercent = Math.round((gameState.completedMissions.length / longMarchMissions.length) * 100);
+            document.getElementById('progressPercent').textContent = progressPercent + '%';
+            document.getElementById('progressFill').style.width = progressPercent + '%';
+
+            // 更新玩家头像颜色（根据军衔）
+            const avatar = document.getElementById('playerAvatar');
+            if (gameState.playerRank.includes("尉") || gameState.playerRank.includes("校") || gameState.playerRank.includes("将")) {
+                avatar.style.background = "linear-gradient(135deg, #FFD700, #FFA500)";
+            } else if (gameState.playerRank.includes("士")) {
+                avatar.style.background = "linear-gradient(135deg, #C0C0C0, #A9A9A9)";
+            } else {
+                avatar.style.background = "linear-gradient(135deg, var(--red-primary), #FF4500)";
+            }
+        }
+
+        // 渲染成就徽章
+        function renderAchievements() {
+            const achievementGrid = document.getElementById('achievementGrid');
+            achievementGrid.innerHTML = '';
+
+            achievements.forEach(achievement => {
+                const achievementItem = document.createElement('div');
+                achievementItem.className = `achievement-item ${achievement.unlocked ? 'unlocked' : 'locked'}`;
+                achievementItem.innerHTML = `
+                    <i class="${achievement.icon}"></i>
+                    <div class="achievement-name">${achievement.name}</div>
+                    <div class="achievement-tooltip">${achievement.description}</div>
+                `;
+
+                achievementGrid.appendChild(achievementItem);
+            });
+        }
+
+        // 解锁成就
+        function unlockAchievement(achievementId) {
+            const achievement = achievements.find(a => a.id === achievementId);
+            if (achievement && !achievement.unlocked) {
+                achievement.unlocked = true;
+
+                // 显示解锁消息
+                showMessage(`成就解锁：${achievement.name} - ${achievement.description}`);
+
+                // 更新UI
+                renderAchievements();
+            }
+        }
+
+        // 渲染全局英雄榜
+        function renderGlobalLeaderboard() {
+            const leaderboardList = document.getElementById('globalLeaderboardList');
+            leaderboardList.innerHTML = '';
+
+            // 按分数排序
+            const sortedLeaderboard = [...globalLeaderboard].sort((a, b) => b.score - a.score);
+
+            // 渲染排行榜
+            sortedLeaderboard.forEach((player, index) => {
+                const leaderboardItem = document.createElement('div');
+                leaderboardItem.className = 'leaderboard-item';
+
+                let rankClass = '';
+                if (index === 0) rankClass = 'gold';
+                else if (index === 1) rankClass = 'silver';
+                else if (index === 2) rankClass = 'bronze';
+
+                // 检查是否是当前玩家
+                const isCurrentPlayer = player.name === gameState.playerName && player.score === gameState.score;
+
+                if (isCurrentPlayer) {
+                    leaderboardItem.style.background = 'rgba(200, 16, 46, 0.1)';
+                    leaderboardItem.style.border = '1px solid rgba(200, 16, 46, 0.3)';
+                }
+
+                leaderboardItem.innerHTML = `
+                    <div class="leaderboard-rank ${rankClass}">${index + 1}</div>
+                    <div class="leaderboard-player">
+                        <div class="player-name">${player.name} ${isCurrentPlayer ? '（您）' : ''}</div>
+                        <div class="player-score">${player.score}分 | ${player.rank} | ${player.time} | ${player.mileage}km</div>
+                    </div>
+                `;
+
+                leaderboardList.appendChild(leaderboardItem);
+            });
+        }
+
+        // 渲染个人成绩记录
+        function renderPersonalRecords() {
+            const personalList = document.getElementById('personalLeaderboardList');
+            personalList.innerHTML = '';
+
+            if (personalRecords.length === 0) {
+                personalList.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: var(--text-sub);">
+                        <i class="fas fa-history" style="font-size: 30px; margin-bottom: 10px; opacity: 0.5;"></i>
+                        <p style="font-size: 13px;">暂无成绩记录</p>
+                        <p style="font-size: 11px; margin-top: 8px;">完成游戏后，您的成绩将在这里显示</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 找到最短用时的记录
+            let bestTimeRecord = null;
+            if (personalRecords.length > 0) {
+                bestTimeRecord = personalRecords.reduce((best, record) => {
+                    if (!best || record.playTime < best.playTime) {
+                        return record;
+                    }
+                    return best;
+                }, null);
+            }
+
+            // 渲染个人记录
+            personalRecords.forEach((record, index) => {
+                const isBestTime = bestTimeRecord && record.id === bestTimeRecord.id;
+                const isCurrent = record.isCurrent === true;
+
+                const recordItem = document.createElement('div');
+                recordItem.className = `personal-record ${isCurrent ? 'current' : ''} ${isBestTime ? 'best' : ''}`;
+
+                recordItem.innerHTML = `
+                    <div class="record-rank">${index + 1}</div>
+                    <div class="record-info">
+                        <div class="record-name">
+                            第${index + 1}次长征
+                            ${isBestTime ? '<span class="record-badge best">最短用时</span>' : ''}
+                            ${isCurrent ? '<span class="record-badge current">本次成绩</span>' : ''}
+                        </div>
+                        <div class="record-details">
+                            ${record.date} | 得分: ${record.score} | 用时: ${record.time} | 里程: ${record.mileage}km | 军衔: ${record.rank}
+                        </div>
+                    </div>
+                `;
+
+                personalList.appendChild(recordItem);
+            });
+        }
+
+        // 更新个人最佳统计
+        function updatePersonalBestStats() {
+            if (personalRecords.length === 0) {
+                document.getElementById('bestTimeStat').textContent = '00:00:00';
+                document.getElementById('bestScoreStat').textContent = '0';
+                document.getElementById('bestRankStat').textContent = '列兵';
+                document.getElementById('totalCompletionsStat').textContent = '0';
+                return;
+            }
+
+            // 计算最佳记录
+            let bestTime = personalRecords[0].playTime;
+            let bestScore = personalRecords[0].score;
+            let bestRank = personalRecords[0].rank;
+
+            personalRecords.forEach(record => {
+                if (record.playTime < bestTime) {
+                    bestTime = record.playTime;
+                }
+                if (record.score > bestScore) {
+                    bestScore = record.score;
+                }
+                // 这里简化处理，假设军衔越高越好
+                // 实际应该根据军衔等级来比较
+            });
+
+            document.getElementById('bestTimeStat').textContent = formatTime(bestTime);
+            document.getElementById('bestScoreStat').textContent = bestScore;
+            document.getElementById('bestRankStat').textContent = bestRank;
+            document.getElementById('totalCompletionsStat').textContent = personalRecords.length;
+        }
+
+        // 显示游戏完成弹窗
+        function showCompletionModal() {
+            // 获取最终游戏时间
+            const finalPlayTime = getCurrentPlayTime();
+
+            // 找到最佳记录
+            let bestTimeRecord = null;
+            if (personalRecords.length > 0) {
+                bestTimeRecord = personalRecords.reduce((best, record) => {
+                    if (!best || record.playTime < best.playTime) {
+                        return record;
+                    }
+                    return best;
+                }, null);
+            }
+
+            // 检查是否创造了新的最短用时记录
+            const currentRecord = personalRecords.find(r => r.isCurrent === true);
+            const isNewBestTime = bestTimeRecord && currentRecord && bestTimeRecord.id === currentRecord.id;
+
+            // 更新完成统计
+            document.getElementById('finalDistance').textContent = gameState.currentMileage;
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalTime').textContent = formatTime(finalPlayTime);
+            document.getElementById('finalMissions').textContent = gameState.completedMissions.length + '/' + longMarchMissions.length;
+            document.getElementById('finalRank').textContent = gameState.playerRank;
+            document.getElementById('finalMorale').textContent = gameState.morale;
+
+            // 显示个人记录对比
+            document.getElementById('personalBestComparison').style.display = 'block';
+            document.getElementById('currentRecordTime').textContent = formatTime(finalPlayTime);
+
+            if (bestTimeRecord) {
+                document.getElementById('bestRecordTime').textContent = bestTimeRecord.time;
+
+                if (isNewBestTime) {
+                    document.getElementById('newRecordMessage').style.display = 'block';
+                } else {
+                    document.getElementById('newRecordMessage').style.display = 'none';
+                }
+            } else {
+                document.getElementById('bestRecordTime').textContent = formatTime(finalPlayTime);
+                document.getElementById('newRecordMessage').style.display = 'block';
+            }
+
+            // 显示弹窗
+            document.getElementById('completionModal').style.display = 'flex';
+
+            // 更新全局排行榜（如果当前玩家成绩足够好）
+            const existingPlayerIndex = globalLeaderboard.findIndex(p => p.name === gameState.playerName && p.score === gameState.score);
+            if (existingPlayerIndex === -1) {
+                // 检查是否应该加入全局排行榜
+                if (globalLeaderboard.length < 10 || gameState.score > globalLeaderboard[globalLeaderboard.length - 1].score) {
+                    const currentDate = new Date().toISOString().split('T')[0];
+                    globalLeaderboard.push({
+                        id: Date.now(),
+                        name: gameState.playerName,
+                        score: gameState.score,
+                        rank: gameState.playerRank,
+                        time: formatTime(finalPlayTime),
+                        playTime: finalPlayTime,
+                        date: currentDate,
+                        mileage: gameState.currentMileage
+                    });
+                    // 重新排序
+                    globalLeaderboard.sort((a, b) => b.score - a.score);
+                    // 只保留前10名
+                    globalLeaderboard = globalLeaderboard.slice(0, 10);
+
+                    // 保存全局排行榜
+                    saveGlobalLeaderboard();
+                }
+            }
+
+            renderGlobalLeaderboard();
+            renderPersonalRecords();
+            updatePersonalBestStats();
+        }
+
+        // 关闭完成弹窗
+        function closeCompletionModal() {
+            document.getElementById('completionModal').style.display = 'none';
+        }
+
+        // 重新开始游戏（从游戏完成弹窗）
+        function restartGame() {
+            if (confirm("确定要重新开始游戏吗？当前进度将会丢失。")) {
+                resetGame();
+                document.getElementById('completionModal').style.display = 'none';
+            }
+        }
+
+        // 重置游戏（从游戏控制面板）
+        function resetGame() {
+            if (!gameState.gameCompleted && gameState.completedMissions.length > 0) {
+                if (!confirm("确定要重新开始游戏吗？当前进度将会丢失。")) {
+                    return;
+                }
+            }
+
+            // 重置游戏状态
+            gameState = {
+                playerName: "红军战士",
+                playerRank: "列兵",
+                currentMileage: 0,
+                morale: 100,
+                currentLocation: "江西瑞金",
+                currentMission: 0,
+                completedMissions: [],
+                score: 0,
+                // 时间相关状态 - 重置
+                gameStartTime: null,
+                lastResumeTime: null,
+                totalPlayTime: 0,
+                isPaused: true,
+                isGameActive: false,
+                gameCompleted: false
+            };
+
+            // 重置成就（除了第一个）
+            achievements.forEach(achievement => {
+                if (achievement.id !== 1) {
+                    achievement.unlocked = false;
+                }
+            });
+
+            // 隐藏行军小战士
+            document.getElementById('marchingSoldier').style.display = 'none';
+
+            // 更新UI
+            updatePlayerInfo();
+            renderMissionList();
+            renderAchievements();
+
+            // 清除地图并重新初始化
+            if (gameMap) {
+                gameMap.eachLayer(function(layer) {
+                    if (!layer._url || !layer._url.includes('tile.openstreetmap.org')) {
+                        gameMap.removeLayer(layer);
+                    }
+                });
+
+                // 重新绘制路线和标记
+                drawLongMarchRoute();
+                addMissionMarkers();
+            }
+
+            // 移动地图回起点
+            const startPoint = longMarchMissions[0].coordinates;
+            gameMap.setView(startPoint, 6);
+
+            // 更新时间显示
+            updateTimeDisplay();
+
+            // 保存重置状态
+            saveGameState();
+
+            // 显示开始按钮
+            document.getElementById('startBtn').innerHTML = '<i class="fas fa-play"></i> 开始长征';
+            document.getElementById('pauseBtn').innerHTML = '<i class="fas fa-pause"></i> 暂停';
+
+            // 更新排行榜
+            renderGlobalLeaderboard();
+
+            showMessage("游戏已重置，可以重新开始长征！");
+        }
+
+        // 分享成就
+        function shareAchievement() {
+            const totalTime = getCurrentPlayTime();
+            const formattedTime = formatTime(totalTime);
+
+            // 查找个人最佳记录
+            let bestTime = formattedTime;
+            if (personalRecords.length > 0) {
+                const bestRecord = personalRecords.reduce((best, record) => {
+                    if (!best || record.playTime < best.playTime) {
+                        return record;
+                    }
+                    return best;
+                }, null);
+                bestTime = bestRecord ? bestRecord.time : formattedTime;
+            }
+
+            const shareText = `我在"重走长征路"游戏中完成了二万五千里长征！总积分: ${gameState.score}，获得"${gameState.playerRank}"军衔，累计里程${gameState.currentMileage}公里，本次用时${formattedTime}，最短用时${bestTime}！`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: '重走长征路 - 游戏成就',
+                    text: shareText,
+                    url: window.location.href
+                }).catch(console.error);
+            } else {
+                try {
+                    navigator.clipboard.writeText(shareText).then(function() {
+                        alert('成就信息已复制到剪贴板，可以粘贴到社交媒体分享！');
+                    }, function(err) {
+                        console.error('复制失败: ', err);
+                        prompt('请手动复制以下文本分享：', shareText);
+                    });
+                } catch (e) {
+                    prompt('请手动复制以下文本分享：', shareText);
+                }
+            }
+        }
+
+        // 查看个人成绩
+        function viewPersonalRecords() {
+            switchLeaderboardTab('personal');
+            ensureLeaderboardOnTop();
+        }
+
+        // 显示提示
+        function showHint() {
+            const currentMission = longMarchMissions[gameState.currentMission];
+            if (currentMission) {
+                showMessage(`当前任务提示：${currentMission.challenge.explanation.substring(0, 100)}...`);
+            } else {
+                showMessage("请先开始游戏或选择一个任务");
+            }
+        }
+
+        // 保存游戏
+        function saveGame() {
+            // 在保存前确保时间计算准确
+            if (!gameState.isPaused && gameState.lastResumeTime) {
+                const now = Date.now();
+                gameState.totalPlayTime += (now - gameState.lastResumeTime);
+                gameState.lastResumeTime = now; // 重置为当前时间
+            }
+
+            saveGameState();
+            showMessage("游戏进度已保存！");
+        }
+
+        // 保存游戏状态（兼容本地文件系统）
+        function saveGameState() {
+            try {
+                // 在保存前确保时间计算准确
+                if (!gameState.isPaused && gameState.lastResumeTime) {
+                    const now = Date.now();
+                    gameState.totalPlayTime += (now - gameState.lastResumeTime);
+                    gameState.lastResumeTime = now; // 重置为当前时间
+                }
+
+                // 尝试使用localStorage
+                if (typeof localStorage !== 'undefined') {
+                    localStorage.setItem('longMarchGameState', JSON.stringify(gameState));
+                    localStorage.setItem('longMarchAchievements', JSON.stringify(achievements));
+                    console.log("游戏进度已保存到localStorage");
+                    return true;
+                }
+            } catch (e) {
+                console.warn("localStorage不可用，使用内存存储:", e);
+            }
+
+            // 如果localStorage不可用，使用内存存储
+            try {
+                memoryStorage.longMarchGameState = JSON.stringify(gameState);
+                memoryStorage.longMarchAchievements = JSON.stringify(achievements);
+                console.log("游戏进度已保存到内存存储");
+                return true;
+            } catch (e) {
+                console.error("保存游戏状态失败:", e);
+                showMessage("保存失败：无法访问存储");
+                return false;
+            }
+        }
+
+        // 保存个人记录到存储
+        function savePersonalRecordsToStorage() {
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    localStorage.setItem('longMarchPersonalRecords', JSON.stringify(personalRecords));
+                    console.log("个人记录已保存到localStorage");
+                    return true;
+                }
+            } catch (e) {
+                console.warn("localStorage不可用，使用内存存储:", e);
+            }
+
+            try {
+                memoryStorage.longMarchPersonalRecords = JSON.stringify(personalRecords);
+                console.log("个人记录已保存到内存存储");
+                return true;
+            } catch (e) {
+                console.error("保存个人记录失败:", e);
+                return false;
+            }
+        }
+
+        // 保存全局排行榜
+        function saveGlobalLeaderboard() {
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    localStorage.setItem('longMarchGlobalLeaderboard', JSON.stringify(globalLeaderboard));
+                    console.log("全局排行榜已保存到localStorage");
+                    return true;
+                }
+            } catch (e) {
+                console.warn("localStorage不可用，使用内存存储:", e);
+            }
+
+            try {
+                memoryStorage.longMarchGlobalLeaderboard = JSON.stringify(globalLeaderboard);
+                console.log("全局排行榜已保存到内存存储");
+                return true;
+            } catch (e) {
+                console.error("保存全局排行榜失败:", e);
+                return false;
+            }
+        }
+
+        // 从存储加载游戏状态（兼容本地文件系统）
+        function loadGameState() {
+            try {
+                // 首先尝试从localStorage加载
+                if (typeof localStorage !== 'undefined') {
+                    const savedState = localStorage.getItem('longMarchGameState');
+                    const savedAchievements = localStorage.getItem('longMarchAchievements');
+                    const savedPersonalRecords = localStorage.getItem('longMarchPersonalRecords');
+                    const savedGlobalLeaderboard = localStorage.getItem('longMarchGlobalLeaderboard');
+
+                    if (savedState) {
+                        const parsedState = JSON.parse(savedState);
+                        // 合并状态，保留一些默认值
+                        gameState = {
+                            ...gameState,
+                            ...parsedState,
+                            // 加载后确保游戏是暂停状态
+                            isPaused: true,
+                            isGameActive: false,
+                            // 重置lastResumeTime，因为加载后游戏是暂停的
+                            lastResumeTime: null
+                        };
+                        console.log("从localStorage加载游戏状态成功");
+                    }
+
+                    if (savedAchievements) {
+                        const parsedAchievements = JSON.parse(savedAchievements);
+                        achievements.forEach((achievement, index) => {
+                            if (parsedAchievements[index]) {
+                                achievement.unlocked = parsedAchievements[index].unlocked;
+                            }
+                        });
+                        console.log("从localStorage加载成就成功");
+                    }
+
+                    if (savedPersonalRecords) {
+                        personalRecords = JSON.parse(savedPersonalRecords);
+                        console.log("从localStorage加载个人记录成功，共" + personalRecords.length + "条记录");
+                    }
+
+                    if (savedGlobalLeaderboard) {
+                        globalLeaderboard = JSON.parse(savedGlobalLeaderboard);
+                        console.log("从localStorage加载全局排行榜成功");
+                    }
+
+                    return;
+                }
+            } catch (e) {
+                console.warn("localStorage不可用或加载失败，尝试内存存储:", e);
+            }
+
+            // 如果localStorage不可用或加载失败，尝试从内存存储加载
+            try {
+                if (memoryStorage.longMarchGameState) {
+                    const parsedState = JSON.parse(memoryStorage.longMarchGameState);
+                    gameState = {
+                        ...gameState,
+                        ...parsedState,
+                        isPaused: true,
+                        isGameActive: false,
+                        lastResumeTime: null
+                    };
+                    console.log("从内存存储加载游戏状态成功");
+                }
+
+                if (memoryStorage.longMarchAchievements) {
+                    const parsedAchievements = JSON.parse(memoryStorage.longMarchAchievements);
+                    achievements.forEach((achievement, index) => {
+                        if (parsedAchievements[index]) {
+                            achievement.unlocked = parsedAchievements[index].unlocked;
+                        }
+                    });
+                    console.log("从内存存储加载成就成功");
+                }
+
+                if (memoryStorage.longMarchPersonalRecords) {
+                    personalRecords = JSON.parse(memoryStorage.longMarchPersonalRecords);
+                    console.log("从内存存储加载个人记录成功");
+                }
+
+                if (memoryStorage.longMarchGlobalLeaderboard) {
+                    globalLeaderboard = JSON.parse(memoryStorage.longMarchGlobalLeaderboard);
+                    console.log("从内存存储加载全局排行榜成功");
+                }
+            } catch (e) {
+                console.error("加载游戏状态失败:", e);
+            }
+        }
+
+        // 更新任务标记
+        function updateMissionMarkers() {
+            longMarchMissions.forEach((mission, index) => {
+                if (mission.marker) {
+                    let iconColor = '#999999';
+                    if (gameState.completedMissions.includes(mission.id)) {
+                        iconColor = '#00CC00';
+                    } else if (index === gameState.currentMission) {
+                        iconColor = '#FFD700';
+                    } else if (index <= gameState.currentMission) {
+                        iconColor = '#C8102E';
+                    }
+
+                    mission.marker.setIcon(L.divIcon({
+                        html: `<div style="background:${iconColor};color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;border:2px solid white;">${index + 1}</div>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    }));
+                }
+            });
+        }
+
+        // 显示消息
+        function showMessage(message) {
+            // 创建一个临时消息元素
+            const messageEl = document.createElement('div');
+            messageEl.textContent = message;
+            messageEl.style.position = 'fixed';
+            messageEl.style.top = '15px';
+            messageEl.style.left = '50%';
+            messageEl.style.transform = 'translateX(-50%)';
+            messageEl.style.background = 'rgba(255, 255, 255, 0.95)';
+            messageEl.style.color = 'var(--text-main)';
+            messageEl.style.padding = '10px 20px';
+            messageEl.style.borderRadius = '6px';
+            messageEl.style.zIndex = '2000';
+            messageEl.style.boxShadow = '0 5px 15px rgba(0, 0, 0, 0.1)';
+            messageEl.style.borderLeft = '4px solid var(--red-primary)';
+            messageEl.style.fontWeight = 'bold';
+            messageEl.style.maxWidth = '80%';
+            messageEl.style.textAlign = 'center';
+            messageEl.style.fontSize = '14px';
+
+            document.body.appendChild(messageEl);
+
+            // 3秒后移除
+            setTimeout(() => {
+                messageEl.classList.add('animate__animated', 'animate__fadeOutUp');
+                setTimeout(() => {
+                    if (messageEl.parentNode) {
+                        messageEl.parentNode.removeChild(messageEl);
+                    }
+                }, 500);
+            }, 3000);
+        }
+
+        // 格式化时间
+        function formatTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            // 空格键暂停/继续游戏
+            if (e.code === 'Space') {
+                e.preventDefault();
+                pauseGame();
+            }
+
+            // ESC键关闭所有弹窗
+            if (e.code === 'Escape') {
+                closeIntroModal();
+                closeMissionModal();
+                document.getElementById('completionModal').style.display = 'none';
+            }
+
+            // F1显示帮助
+            if (e.code === 'F1') {
+                e.preventDefault();
+                showHint();
+            }
+
+            // F5保存游戏
+            if (e.code === 'F5') {
+                e.preventDefault();
+                saveGame();
+            }
+
+            // R键重新开始
+            if (e.code === 'KeyR' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                resetGame();
+            }
+        });
+
+        // 页面关闭前保存游戏
+        window.addEventListener('beforeunload', function() {
+            saveGameState();
+            savePersonalRecordsToStorage();
+            saveGlobalLeaderboard();
+        });
+
+        // 初始渲染排行榜
+        renderGlobalLeaderboard();
+        renderPersonalRecords();
+        updatePersonalBestStats();
+    </script>
+</body>
+</html>
