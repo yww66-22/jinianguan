@@ -1789,10 +1789,9 @@
             currentMemorialName = memorialName;
             currentPhotoIndex = 0;
             currentPhotos = [];
-            // 假设每个纪念馆有3张照片，这里使用占位图
+            // 修改：去掉了前面的"photos/"路径
             for (var i = 1; i <= 3; i++) {
-                // 使用在线占位图
-                currentPhotos.push(`https://picsum.photos/800/600?random=${memorialId}${i}&grayscale&blur=2`);
+                currentPhotos.push(`${memorialId}/${i}.png`);
             }
             updatePhotoDisplay();
             document.getElementById("photoViewer").style.display = "flex";
@@ -1819,7 +1818,7 @@
             var captionElem = document.getElementById("photoCaption");
             var countElem = document.getElementById("photoCount");
             imgElem.src = currentPhotos[currentPhotoIndex];
-            // 图片加载失败时显示占位图
+            // 图片加载失败时显示占位图（保持原有逻辑）
             imgElem.onerror = function () {
                 imgElem.src = "https://picsum.photos/800/600?text=暂无照片";
             };
